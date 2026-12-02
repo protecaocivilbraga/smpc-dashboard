@@ -2260,7 +2260,7 @@ async function pgDias(n){
   const hoje=localNaive(new Date()).slice(0,10);
   if(PG.dias&&Date.now()-PG.lido<30*60e3&&PG.n===n&&PG.dias[0].data===hoje)return PG.dias;
   try{const P=await rpPrevDiaria(rpAddD(hoje,n-1)),D=P.filter(x=>x.mm!=null);
-    if(D.length>=3){PG.dias=D.map(x=>({data:x.dia,l1:x.dia===hoje?'Hoje':rpDiaNome({dia:x.dia},1).split(' ')[0],l2:rpDM(x.dia),wx:x.wx,tmax:x.tmax,tmin:x.tmin,mm:x.mm,prob:x.prob,raj:x.raj}));PG.n=n;PG.lido=Date.now()}}catch(e){}
+    if(D.length>=3){PG.dias=D.map((x,i)=>({tend:i>=3,conf:x.conf,data:x.dia,l1:x.dia===hoje?'Hoje':rpDiaNome({dia:x.dia},1).split(' ')[0],l2:rpDM(x.dia),wx:x.wx,tmax:x.tmax,tmin:x.tmin,mm:x.mm,prob:x.prob,raj:x.raj}));PG.n=n;PG.lido=Date.now()}}catch(e){}
   return PG.dias}
 const PG_WX=c=>c==null?null:c===0?0:c===1?1:c===2?2:c<=48?3:(c>=95?65:[51,53,55,56,57,61,66,80].includes(c)?61:[63,81].includes(c)?63:[65,67,82].includes(c)?65:3);
 const PG_SEV=[0,1,2,3,61,63,65];
@@ -2269,7 +2269,7 @@ function pgHoras(h){
   const st={6:1,12:2,24:3,48:6,72:6}[h]||Math.ceil(h/8),cols=[];
   // em passos de 6 h usam-se os mesmos blocos e a mesma chuva e rajada (consenso dos 6 modelos) que o texto do relatório
   const R=st===6?relDados():null,BL=R?R.blocos.map(x=>Object.assign({},x,S.blocos[x.k])).filter(x=>x.ini<t[i0+h]||!t[i0+h]):null;
-  const faixas=BL&&BL.length?BL.map(x=>({a:t.indexOf(x.ini.slice(0,13)+':00'),b:t.indexOf(x.fim.slice(0,13)+':00'),mm:x.mm,raj:x.raj})).filter(x=>x.a>=0)
+  const faixas=BL&&BL.length?BL.map(x=>({a:t.indexOf(x.ini.slice(0,13)+':00'),b:t.indexOf(x.fim.slice(0,13)+':00'),mm:x.mm,raj:x.raj,conf:x.conf})).filter(x=>x.a>=0)
     :Array.from({length:Math.ceil(h/st)},(_,k)=>({a:i0+k*st,b:i0+(k+1)*st}));
   faixas.forEach(f=>{const I=[];for(let i=f.a;i<(f.b<0?t.length:f.b)&&i<t.length;i++)I.push(i);if(!I.length)return;
     const v=k=>I.map(i=>H[k]&&H[k][i]).filter(x=>x!=null),tp=v('temperature_2m'),wc=v('weather_code').map(PG_WX).filter(x=>x!=null);
@@ -2277,7 +2277,7 @@ function pgHoras(h){
     cols.push({data:ini.slice(0,10),l1:(nd?dow(ini).slice(0,3)+' ':'')+ini.slice(11,13)+'h'+(I.length>1?'-'+String((+fim.slice(11,13)+1)%24).padStart(2,'0')+'h':''),l2:nd?rpDM(ini):'',
       wx:(()=>{let w=wc.length?wc.reduce((m,x)=>PG_SEV.indexOf(x)>PG_SEV.indexOf(m)?x:m,wc[0]):null;if(f.mm!=null){const c=f.mm>=10?65:f.mm>=2?63:f.mm>=.5?61:null;if(c&&PG_SEV.indexOf(c)>PG_SEV.indexOf(w))w=c}return w})(),
       tmax:tp.length?Math.max(...tp):null,tmin:I.length>1&&tp.length?Math.min(...tp):null,
-      mm:f.mm!=null?f.mm:v('precipitation').reduce((a,b)=>a+b,0),raj:f.raj!=null?f.raj:(v('wind_gusts_10m').length?Math.max(...v('wind_gusts_10m')):null),prob:null})});
+      conf:f.conf||null,mm:f.mm!=null?f.mm:v('precipitation').reduce((a,b)=>a+b,0),raj:f.raj!=null?f.raj:(v('wind_gusts_10m').length?Math.max(...v('wind_gusts_10m')):null),prob:null})});
   return{cols,st,cons:!!(BL&&BL.length)}}
 function pdfSimbolo(doc,wx,cx,cy,s){ // s = meia largura do símbolo (mm)
   const sol=(x,y,r)=>{doc.setDrawColor(234,179,8).setLineWidth(.45);for(let k=0;k<8;k++){const a=k*Math.PI/4;doc.line(x+Math.cos(a)*r*1.35,y+Math.sin(a)*r*1.35,x+Math.cos(a)*r*1.85,y+Math.sin(a)*r*1.85)}doc.setFillColor(250,204,21).circle(x,y,r,'F')};
@@ -2289,13 +2289,14 @@ function pdfSimbolo(doc,wx,cx,cy,s){ // s = meia largura do símbolo (mm)
   nuvem(cx,cy-(chuva?s*.2:0),s*.85,wx===65?[100,116,139]:chuva?[148,163,184]:[176,190,206]);
   if(chuva)gotas(cx,cy+s*.42,s*.75,wx===61?2:wx===63?3:4)}
 function pdfPrevGraf(doc,G,x,y,w,curto){ // G = {cols, fonte, escala (mm mínimo do eixo), lim:[amarelo, laranja] em mm por coluna, nota}
-  const D=G.cols,n=D.length,cw=w/n,INK=[30,41,59],H=curto?36:42,bar=curto?10:13,fs=n>8?.9:1;
+  const D=G.cols,n=D.length,cw=w/n,INK=[30,41,59],temConf=D.some(d=>d.conf),H=(curto?36:42)+(temConf?4.2:0),bar=curto?10:13,fs=n>8?.9:1;
   const mmMax=Math.max(G.escala,...D.map(d=>d.mm||0)),nm=v=>(Math.round(v*10)/10).toLocaleString('pt-PT');
   doc.setDrawColor(203,213,225).setLineWidth(.2).roundedRect(x,y,w,H,1.5,1.5,'S');
   D.forEach((d,i)=>{const cx=x+cw*i+cw/2;let yy=y+3.6;
+    if(d.tend){doc.setFillColor(241,245,249).rect(x+cw*i+.3,y+.3,cw-.6,H-.6,'F')}
     if(i)doc.setDrawColor(226,232,240).setLineWidth(.2).line(x+cw*i,y+2,x+cw*i,y+H-2);
     doc.setFont('helvetica','bold').setFontSize((curto?7.4:8.2)*fs).setTextColor(...INK);doc.text(san(d.l1),cx,yy,{align:'center'});
-    doc.setFont('helvetica','normal').setFontSize(6.6*fs).setTextColor(100,116,139);if(d.l2)doc.text(san(d.l2),cx,yy+2.6,{align:'center'});
+    doc.setFont('helvetica','normal').setFontSize(6.6*fs).setTextColor(100,116,139);if(d.l2||d.tend){if(d.tend)doc.setFont('helvetica','italic');doc.text(san([d.l2,d.tend?'tendência':''].filter(Boolean).join(' · ')),cx,yy+2.6,{align:'center'})}
     yy+=curto?7.6:8.6;pdfSimbolo(doc,d.wx,cx,yy,Math.min(curto?4:4.8,cw*.32));
     yy+=curto?6.6:7.8;doc.setFont('helvetica','bold').setFontSize((curto?8:9)*fs);
     const t1=d.tmax!=null?Math.round(d.tmax)+'°':'',t2=d.tmin!=null?'/'+Math.round(d.tmin)+'°':'',w1=doc.getTextWidth(t1);doc.setFont('helvetica','normal');const w2=doc.getTextWidth(t2);
@@ -2307,17 +2308,20 @@ function pdfPrevGraf(doc,G,x,y,w,curto){ // G = {cols, fonte, escala (mm mínimo
     doc.setFont('helvetica','normal').setFontSize((curto?6.6:7)*fs);
     const lin2=[d.prob!=null?d.prob+'%':'',d.raj!=null?Math.round(d.raj)+' km/h':''].filter(Boolean).join(' · ');
     const fr=d.raj!=null&&d.raj>=CFG.LIM.vigRaj;doc.setTextColor(...(fr?[194,65,12]:[71,85,105]));if(fr)doc.setFont('helvetica','bold');
-    doc.text(san(lin2),cx,by+(curto?5.9:6.3),{align:'center'})});
+    doc.text(san(lin2),cx,by+(curto?5.9:6.3),{align:'center'});
+    if(d.conf){const C={alta:[[220,252,231],[21,128,61]],moderada:[[254,243,199],[161,98,7]],baixa:[[254,226,226],[185,28,28]]}[d.conf],tx='Confiança '+d.conf;
+      doc.setFont('helvetica','bold').setFontSize(6.2*fs);const pw=Math.min(cw-1.6,doc.getTextWidth(tx)+2.4),py=by+(curto?7.6:8.2);
+      doc.setFillColor(...C[0]).roundedRect(cx-pw/2,py,pw,3.2,1,1,'F');doc.setTextColor(...C[1]).text(san(pw<doc.getTextWidth(tx)+2?d.conf:tx),cx,py+2.3,{align:'center'})}});
   doc.setFont('helvetica','normal').setFontSize(6.6).setTextColor(100,116,139);
   const ls=doc.splitTextToSize(san(G.fonte+'. '+G.nota),w);ls.forEach((l,k)=>doc.text(l,x,y+H+2.8+k*2.7));
   return H+3+ls.length*2.7}
 function pgNotaComum(){return `Temperatura máxima a vermelho e mínima a azul; barra = chuva; rajada máxima em km/h, a laranja a partir de ${CFG.LIM.vigRaj} km/h`}
 function pgGrafDias(D){return{cols:D,escala:10,lim:[CFG.LIM.vigAcc24,CFG.LIM.aleAcc24],fonte:`Concelho de Braga, consenso (mediana) de ${CFG.MODELOS.length} modelos de ensemble (Open-Meteo)`,
-  nota:pgNotaComum()+`; barra amarela a partir de ${CFG.LIM.vigAcc24} mm e laranja a partir de ${CFG.LIM.aleAcc24} mm no dia; % = probabilidade de chover 1 mm ou mais. Para além das 72 h é uma tendência.`}}
+  nota:pgNotaComum()+`; barra amarela a partir de ${CFG.LIM.vigAcc24} mm e laranja a partir de ${CFG.LIM.aleAcc24} mm no dia; % = probabilidade de chover 1 mm ou mais; confiança = concordância entre os modelos na chuva do dia; colunas a cinzento = para além das 72 h, a ler como tendência.`}}
 function pgGrafHoras(r){const lim=r.st===6?[CFG.LIM.vigChuva,CFG.LIM.aleChuva]:null;return{cols:r.cols,escala:r.st===6?10:r.st>=3?5:3,lim,
   fonte:r.cons?`Concelho de Braga, blocos de 6 h: chuva e rajada do consenso (mediana) de ${CFG.MODELOS.length} modelos de ensemble, tal como no texto; símbolo e temperatura do modelo horário de alta resolução (Open-Meteo)`
     :`Concelho de Braga, modelo horário de alta resolução (Open-Meteo, melhor modelo disponível), em passos de ${r.st} h`,
-  nota:pgNotaComum()+(lim?`; barra amarela a partir de ${lim[0]} mm e laranja a partir de ${lim[1]} mm em 6 h`:'')+(r.cons?'.':'. O nível e o texto do relatório usam o consenso dos 6 modelos, por isso os valores podem diferir um pouco.')}}
+  nota:pgNotaComum()+(lim?`; barra amarela a partir de ${lim[0]} mm e laranja a partir de ${lim[1]} mm em 6 h`:'')+(r.cons?'; confiança = concordância entre os modelos na chuva do bloco.':'. O nível e o texto do relatório usam o consenso dos 6 modelos, por isso os valores podem diferir um pouco.')}}
 function relPdf(d,o){
   const J=window.jspdf;if(!J||!J.jsPDF)throw new Error('biblioteca PDF indisponível (sem rede?)');
   const doc=new J.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,CW=W-2*M,n=relNivel(d,o);
@@ -2893,8 +2897,8 @@ async function rpPrevDiaria(ateDia){
   return dias.map((D,i)=>{const v=Object.values(res).map(r=>r[i]).filter(Boolean);
     const mm=v.map(x=>x.mm),out=Object.assign({},D,{n:v.length,niv:nivDia[D.dia]});
     if(v.length<2)return out;
-    const nuv=md(v.map(x=>x.nuv).filter(x=>x!=null)),mmc=med(mm);
-    return Object.assign(out,{mm:mmc,min:Math.min(...mm),max:Math.max(...mm),prob:Math.round(100*med(v.map(x=>x.p1))),nuv,wx:mmc>=10?65:mmc>=2?63:mmc>=.5?61:nuv==null?null:nuv<20?0:nuv<45?1:nuv<75?2:3,raj:md(v.map(x=>x.raj).filter(x=>x!=null)),tmax:md(v.map(x=>x.tmax).filter(x=>x!=null)),tmin:md(v.map(x=>x.tmin).filter(x=>x!=null))})})}
+    const nuv=md(v.map(x=>x.nuv).filter(x=>x!=null)),mmc=med(mm),tol=Math.max(3,.4*mmc),conc=mm.filter(x=>Math.abs(x-mmc)<=tol).length;
+    return Object.assign(out,{conf:conc>=mm.length-1?'alta':conc>=mm.length-2?'moderada':'baixa',mm:mmc,min:Math.min(...mm),max:Math.max(...mm),prob:Math.round(100*med(v.map(x=>x.p1))),nuv,wx:mmc>=10?65:mmc>=2?63:mmc>=.5?61:nuv==null?null:nuv<20?0:nuv<45?1:nuv<75?2:3,raj:md(v.map(x=>x.raj).filter(x=>x!=null)),tmax:md(v.map(x=>x.tmax).filter(x=>x!=null)),tmin:md(v.map(x=>x.tmin).filter(x=>x!=null))})})}
 const rpDiaNome=(D,curto)=>{const n=DIAS_EXT[rpDow(D.dia)];const t=(curto?n.replace('-feira','').slice(0,3):n);return t[0].toUpperCase()+t.slice(1)+' '+rpDM(D.dia)};
 
 /* ---- textos propostos ---- */
