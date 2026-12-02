@@ -490,7 +490,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <div id="mapa"></div>
       <div id="mapaBtns"><button type="button" id="btnCam" title="Mostrar ou esconder a lista de camadas" aria-expanded="false">☰ Camadas</button><button type="button" id="btnFull" title="Mapa em ecrã inteiro (Esc para sair)">⛶ Ecrã inteiro</button></div>
       <div id="camPainel" hidden><div class="camT"><b>Camadas</b><button type="button" id="camFecha" title="Fechar">×</button></div>
-      <div class="camG"><h4>Ocorrências e equipas</h4><div class="ctl"><label data-mod="ifprotec"><input type="checkbox" id="chkOc"> Ocorrências (Ifprotec)</label><label data-mod="equipas"><input type="checkbox" id="chkEq" checked> Equipas SMPC no terreno</label><label data-mod="prevencao"><input type="checkbox" id="chkPrevMapa"> Prevenção de inundações</label></div></div>
+      <div class="camG"><h4>Ocorrências e equipas</h4><div class="ctl"><label data-mod="ifprotec"><input type="checkbox" id="chkOc"> Ocorrências (Ifprotec)</label><label data-mod="equipas"><input type="checkbox" id="chkEq" checked> Equipas SMPC no terreno</label><label data-mod="prevencao"><input type="checkbox" id="chkPrevMapa"> Prevenção de inundações</label><label data-mod="avisos"><input type="checkbox" id="chkSis"> Sismos (IPMA, 30 dias)</label></div></div>
       <div class="camG"><h4>Risco das freguesias</h4><div class="ctl"><label><input type="checkbox" id="chkFreg" checked> Risco por freguesia</label><label>Cenário:
           <select id="selCen"><option value="cons">Consenso dos modelos</option><option value="p90">Cenário elevado (P90)</option></select></label><label title="Risco das freguesias: pior situação prevista dentro do horizonte escolhido">Risco das freguesias:
           <select id="selHor"><option value="24">Próximas 24 h</option><option value="48">Próximas 48 h</option><option value="72">Próximas 72 h</option><option value="b">Só o bloco selecionado</option></select></label></div></div>
@@ -564,6 +564,11 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <div class="card" data-mod="caudal">
         <h2>Caudal modelado <span class="nota">GloFAS via Open-Meteo · grelha de 5 km · indicativo</span></h2>
         <div id="rio"><div class="vazio">A carregar…</div></div>
+      </div>
+      <div class="card" data-mod="avisos" id="cardSis">
+        <h2>Sismos na região <span class="nota">IPMA · até 100 km de Braga · últimos 7 dias (no mapa: 30 dias)</span></h2>
+        <div id="sisResumo" class="aviso-geral" style="margin-bottom:6px"></div>
+        <div id="sisLista"><div class="vazio">A carregar…</div></div>
       </div>
       <div class="card" data-mod="avisos">
         <h2 id="cardAvisos">Avisos IPMA em vigor e previstos <span class="nota">emitidos para o concelho, mesmo que comecem mais tarde · amarelo, laranja e vermelho, todos os tipos · agitação marítima não considerada (não se aplica a Braga)</span></h2>
@@ -788,6 +793,7 @@ const CFG={
   // Ocorrência significativa: mais de SIG.meios meios (veículos). O critério das entidades (SIG.entidades) só se aplica se o histórico
   // trouxer o n.º de entidades; a API do Ifprotec não o dá (só a entidade que regista), por isso hoje vale só o critério dos meios.
   SIG:{meios:2,entidades:1},
+  SIS:{raio:100,alertaMag:3,url:'https://api.ipma.pt/open-data/observation/seismic/7.json'}, // sismos: IPMA, continente (últimos 30 dias)
   RP_PERFIS:['CORMPC','SMPC'], // quem vê os botões Semanal e Período (o Apps Script também limita o histórico a estes perfis)
 
   PROP:{ // proposta de nível (Monitorização/Vigilância/Alerta/Prontidão)
@@ -1259,7 +1265,7 @@ const TEMAS={geral:'Geral',cheias:'Chuva e cheias',incendios:'Incêndios rurais'
   $('palcoMapa').appendChild($('mapa').closest('.card'));
   const para=(t,el)=>{if(el)document.querySelector(`#temaPainel .tpC[data-tema="${t}"]`).appendChild(el)};
   const card=sel=>document.querySelector(sel);
-  para('geral',$('cardProp'));para('geral',card('section.grid .card[data-mod="avisos"]'));
+  para('geral',$('cardProp'));para('geral',card('section.grid .card[data-mod="avisos"]:not(#cardSis)'));para('geral',$('cardSis'));
   ['semaforo','previsao:not(#cardIR):not(#cardVig)','caudal','freguesias'].forEach(m=>para('cheias',card(`section.grid .card[data-mod="${m.split(':')[0]}"]${m.includes(':')?':'+m.split(':').slice(1).join(':'):''}`)));
   para('cheias',$('cardPrev'));para('incendios',$('cardIR'));para('incendios',$('cardVig'));para('ocorrencias',document.querySelector('.parOc'));
   para('geral',document.querySelector('main > section.card[data-mod="fontes"]'));
@@ -1649,6 +1655,7 @@ $('chkCheias').onchange=()=>$('chkCheias').checked?gCheias.addTo(mapa):mapa.remo
 $('chkLimite').onchange=()=>{if(!gLimite)return;$('chkLimite').checked?gLimite.addTo(mapa):mapa.removeLayer(gLimite)};
 $('chkOficial').onchange=()=>$('chkOficial').checked?gOficial.addTo(mapa):mapa.removeLayer(gOficial);
 $('chkOc').onchange=()=>$('chkOc').checked?gIfp.addTo(mapa):mapa.removeLayer(gIfp);
+const gSis=L.layerGroup();$('chkSis').onchange=()=>$('chkSis').checked?gSis.addTo(mapa):mapa.removeLayer(gSis);
 
 /* ---------- Camada de chuva prevista (grelha), acompanha o horizonte ---------- */
 const GRELHA={n:4,m:3,la:[41.465,41.615],lo:[-8.525,-8.295]};
@@ -1920,6 +1927,38 @@ function desenharIfp(){
     L.circleMarker([o.lat,o.lon],{radius:rel?9:7,color:rel?'#f97316':'#0b1220',weight:rel?3:2,fillColor:corEnt(o.entidadeNome),fillOpacity:enc?.45:.95,pane:'agua'})
      .bindTooltip(`<b>${esc(o.natureza||'')}</b>${rel?' · <b style="color:#f97316">relevante</b>':''}<br>${esc(o.entidadeNome||'')}${o.estado?' · '+esc(o.estado):''}<br>${esc(freguesiaDe(o))}${o.data?'<br>'+psDM(o.data)+' '+psHM(o.data):''}`).addTo(gIfp)});
 }
+/* ============ Sismos (IPMA, rede sísmica nacional; ficheiro aberto com os últimos 30 dias) ============ */
+const BRAGA_C=[41.5503,-8.4201];
+function kmEntre(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+const SIS={dados:null,lido:0,erro:''};
+async function sisCarregar(forcar){
+  if(!forcar&&SIS.dados&&Date.now()-SIS.lido<15*60e3)return SIS.dados;
+  try{const j=await getJSON(CFG.SIS.url+'?_='+Math.floor(Date.now()/9e5),20000);
+    SIS.dados=(j.data||[]).map(x=>({t:String(x.time||'').slice(0,19),lat:+x.lat,lon:+x.lon,mag:+x.magnitud,tipo:x.magType||'',prof:x.depth!=null?+x.depth:null,
+        reg:String(x.obsRegion||'').replace(/\s+/g,' ').trim(),sentido:!!(x.sensed&&String(x.sensed)!=='false'),grau:x.degree||null}))
+      .filter(x=>isFinite(x.lat)&&isFinite(x.lon)).map(x=>Object.assign(x,{km:kmEntre(BRAGA_C[0],BRAGA_C[1],x.lat,x.lon),mag:x.mag>-9?x.mag:null}))
+      .filter(x=>x.km<=CFG.SIS.raio).sort((a,b)=>b.t.localeCompare(a.t));
+    SIS.atual=j.updateDate||'';SIS.erro='';SIS.lido=Date.now()}catch(e){SIS.erro='Sem ligação ao IPMA (sismos).'}
+  desenharSis();return SIS.dados}
+// a hora do IPMA vem em UTC
+const sisLocal=t=>localNaive(new Date(t+'Z'));
+function sis7(){const lim=localNaive(new Date(Date.now()-7*864e5));return(SIS.dados||[]).filter(x=>sisLocal(x.t)>=lim)}
+const sisCor=m=>m==null?'#94a3b8':m>=3?'#dc2626':m>=2?'#f97316':'#eab308';
+const sisTxtMag=x=>x.mag==null?'s/ mag.':'M'+x.mag.toLocaleString('pt-PT',{minimumFractionDigits:1,maximumFractionDigits:1});
+function desenharSis(){
+  const l=$('sisLista'),r=$('sisResumo');gSis.clearLayers();if(!l)return;
+  if(!SIS.dados){l.innerHTML=`<div class="vazio">${SIS.erro||'A carregar…'}</div>`;return}
+  const D7=sis7(),mx=D7.reduce((m,x)=>x.mag!=null&&x.mag>m?x.mag:m,-9),al=D7.filter(x=>x.sentido||(x.mag!=null&&x.mag>=CFG.SIS.alertaMag));
+  r.innerHTML=`<b>${D7.length}</b> sismo${D7.length===1?'':'s'} nos últimos 7 dias até ${CFG.SIS.raio} km${D7.length?` · maior ${mx>-9?'M'+mx.toLocaleString('pt-PT',{minimumFractionDigits:1}):'—'}`:''} · ${SIS.dados.length} em 30 dias.`+
+    (al.length?` <b style="color:#f87171">${al.length} sentido${al.length>1?'s':''} ou de magnitude ${CFG.SIS.alertaMag} ou mais.</b>`:'')+(SIS.erro?` <span style="color:#fca5a5">${esc(SIS.erro)}</span>`:'');
+  l.innerHTML=D7.length?D7.map((x,i)=>{const lt=sisLocal(x.t),a=x.sentido||(x.mag!=null&&x.mag>=CFG.SIS.alertaMag);
+    return `<div class="oc${a?' relev':''}" data-i="${i}"><div class="hr mono">${lt.slice(11,16)}<span style="display:block;font-size:9px;color:#64748b">${psDM(lt)}</span></div><div><span class="nt" style="color:${sisCor(x.mag)}">${sisTxtMag(x)}</span> <span class="nt">${esc(x.reg||'Sem local')}</span>${x.sentido?'<span class="bRel">SENTIDO'+(x.grau?' '+esc(x.grau):'')+'</span>':''}<div class="es">a ${Math.round(x.km)} km de Braga${x.prof!=null?' · '+x.prof+' km de profundidade':''}</div></div></div>`}).join('')
+    :'<div class="vazio">Sem sismos registados pelo IPMA nos últimos 7 dias até '+CFG.SIS.raio+' km de Braga.</div>';
+  l.querySelectorAll('.oc').forEach(e=>e.onclick=()=>{const x=D7[+e.dataset.i];if(!$('chkSis').checked){$('chkSis').checked=true;gSis.addTo(mapa)}mapa.flyTo([x.lat,x.lon],10)});
+  const lim7=localNaive(new Date(Date.now()-7*864e5));
+  SIS.dados.forEach(x=>{const lt=sisLocal(x.t),rec=lt>=lim7;
+    L.circleMarker([x.lat,x.lon],{radius:4+2.2*Math.max(0,x.mag||0),color:'#0b1220',weight:1.5,fillColor:sisCor(x.mag),fillOpacity:rec?.9:.35})
+     .bindTooltip(`<b>${sisTxtMag(x)}</b> · ${esc(x.reg)}<br>${psDM(lt)} ${lt.slice(11,16)} · ${Math.round(x.km)} km de Braga${x.prof!=null?'<br>'+x.prof+' km de profundidade':''}${x.sentido?'<br><b>Sentido</b>'+(x.grau?' (grau '+esc(x.grau)+')':''):''}`).addTo(gSis)})}
 async function carregarAvisos(){
   try{
     const w=await getJSON('https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json',20000);
@@ -2176,7 +2215,7 @@ desenharPrev();
 if(!EQ_TERRENO0){ // no modo terreno (conta das equipas, no telemóvel) não se carrega nada disto
 criarSat();
 carregarFreguesias().then(()=>{carregarAgua();try{eqDesenhar();eqDesenharMapa()}catch(e){}});
-ifpVistaIni();carregarIfp();carregarAvisos();carregarModelos();carregarRio();carregarIR();setInterval(carregarIR,1800*1000);carregarRCM();setInterval(carregarRCM,3600*1000);
+ifpVistaIni();carregarIfp();carregarAvisos();carregarModelos();sisCarregar();setInterval(()=>sisCarregar(),15*60e3);carregarRio();carregarIR();setInterval(carregarIR,1800*1000);carregarRCM();setInterval(carregarRCM,3600*1000);
 setInterval(carregarIfp,CFG.ATUALIZAR.ifp*1000);
 setInterval(carregarAvisos,CFG.ATUALIZAR.av*1000);
 setInterval(carregarModelos,CFG.ATUALIZAR.mod*1000);
@@ -2263,7 +2302,7 @@ function relOcLin(d){if(!d.oc)return[];
 function relAtualiza(d,o){
   const t=new Date(d.agora.getTime()+o.at*3600e3),f=new Intl.DateTimeFormat('pt-PT',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(t).replace(',','');
   return`Previsão de atualização desta informação: dentro de ${o.at} horas (até ${f.replace(' ',', às ')}), ou antes, se a situação o justificar.`}
-const REL_SECS=[['prev7','Gráfico: previsão para os próximos 7 dias'],['nivel','Caixa do nível recomendado'],['gsem','Gráfico: semáforo por blocos'],['gchuva','Gráfico: chuva por bloco'],['graj','Gráfico: rajada máxima'],['grio','Gráfico: caudal modelado'],['resumo','Mensagem-chave',1],['ccom','Informação CCOM',1],['atual','Previsão de atualização da informação'],['anepc','Estados de prontidão ANEPC / CCOSR'],['contr','Previsão dedicada contratada'],['blocos','Tabela de previsão por blocos'],['critP','Nota dos critérios (por baixo da tabela)'],['avisos','Avisos IPMA'],['freg','Mapa e freguesias a vigiar'],['oc','Ocorrências em curso',1],['oc7','Ocorrências dos últimos 7 dias e relevantes',1],['efeitos','Efeitos expectáveis',1],['medG','Medidas recomendadas',1],['medE','Mobilização de meios e recursos (entidades)',1],['fontes','Rodapé: linha de fontes'],['contacto','Rodapé: morada e contacto']];
+const REL_SECS=[['prev7','Gráfico: previsão para os próximos 7 dias'],['nivel','Caixa do nível recomendado'],['gsem','Gráfico: semáforo por blocos'],['gchuva','Gráfico: chuva por bloco'],['graj','Gráfico: rajada máxima'],['grio','Gráfico: caudal modelado'],['resumo','Mensagem-chave',1],['ccom','Informação CCOM',1],['atual','Previsão de atualização da informação'],['anepc','Estados de prontidão ANEPC / CCOSR'],['contr','Previsão dedicada contratada'],['blocos','Tabela de previsão por blocos'],['critP','Nota dos critérios (por baixo da tabela)'],['avisos','Avisos IPMA'],['freg','Mapa e freguesias a vigiar'],['oc','Ocorrências em curso',1],['oc7','Ocorrências dos últimos 7 dias e relevantes',1],['sis','Sismos dos últimos 7 dias (mapa e quadro)'],['efeitos','Efeitos expectáveis',1],['medG','Medidas recomendadas',1],['medE','Mobilização de meios e recursos (entidades)',1],['fontes','Rodapé: linha de fontes'],['contacto','Rodapé: morada e contacto']];
 const REL_LST={sel:{},ex:new Set(),ed:{}};
 try{const j=JSON.parse(localStorage.getItem('smpc_rel_sel')||'null');if(j){REL_LST.sel=j.sel||{};REL_LST.ex=new Set(j.ex||[])}}catch(e){}
 const sx=(o,k)=>!o.s||o.s[k]!==false;
@@ -2370,6 +2409,32 @@ function pgGrafHoras(r){const lim=r.st===6?[CFG.LIM.vigChuva,CFG.LIM.aleChuva]:n
   fonte:r.cons?`Concelho de Braga, blocos de 6 h: chuva e rajada do consenso (mediana) de ${CFG.MODELOS.length} modelos de ensemble, tal como no texto; símbolo e temperatura do modelo horário de alta resolução (Open-Meteo)`
     :`Concelho de Braga, modelo horário de alta resolução (Open-Meteo, melhor modelo disponível), em passos de ${r.st} h`,
   nota:pgNotaComum()+(lim?`; barra amarela a partir de ${lim[0]} mm e laranja a partir de ${lim[1]} mm em 6 h`:'')+(r.cons?'; confiança = concordância entre os modelos na chuva do bloco.':'. O nível e o texto do relatório usam o consenso dos 6 modelos, por isso os valores podem diferir um pouco.')}}
+/* Mapa vetorial dos sismos para o PDF: concelho, anéis de 25/50/100 km, costa e fronteira aproximadas, localidades de referência */
+const SIS_COSTA=[[40.64,-8.75],[40.95,-8.66],[41.15,-8.68],[41.35,-8.75],[41.53,-8.79],[41.69,-8.85],[41.87,-8.87],[41.99,-8.89],[42.12,-8.84],[42.20,-8.80],[42.25,-8.87],[42.33,-8.85],[42.40,-8.90],[42.48,-8.95]];
+const SIS_FRONT=[[41.87,-8.87],[41.95,-8.75],[42.04,-8.63],[42.07,-8.40],[42.12,-8.24],[42.05,-8.12],[41.90,-8.08],[41.81,-8.00],[41.85,-7.85],[41.88,-7.60],[41.93,-7.43],[41.87,-7.20],[41.97,-7.00]];
+const SIS_LOC=[['Braga',41.5503,-8.4201],['Viana do Castelo',41.693,-8.832],['Ponte de Lima',41.767,-8.583],['Guimarães',41.444,-8.296],['Porto',41.150,-8.610],['Vila Real',41.300,-7.745],['Chaves',41.740,-7.470],['Montalegre',41.824,-7.791],['Vigo',42.240,-8.720],['Ourense',42.340,-7.864]];
+function pdfMapaSis(doc,D,x,y,w,h){
+  const R0=CFG.SIS.raio*1.08,c=Math.cos(BRAGA_C[0]*Math.PI/180),k=Math.min(w,h)/(2*R0),cx=x+w/2,cy=y+h/2;
+  const P=(la,lo)=>[cx+(lo-BRAGA_C[1])*111.32*c*k,cy-(la-BRAGA_C[0])*110.57*k],den=(px,py)=>px>=x&&px<=x+w&&py>=y&&py<=y+h;
+  doc.setFillColor(248,250,252).setDrawColor(203,213,225).setLineWidth(.2).rect(x,y,w,h,'FD');
+  const linha=(L,cor,lw,tr)=>{doc.setDrawColor(...cor).setLineWidth(lw);if(tr)doc.setLineDashPattern(tr,0);for(let i=1;i<L.length;i++){const a=P(...L[i-1]),b=P(...L[i]);if(den(...a)&&den(...b))doc.line(...a,...b)}doc.setLineDashPattern([],0)};
+  linha(SIS_COSTA,[56,130,190],.5);linha(SIS_FRONT,[120,120,120],.35,[1.2,.8]);
+  // mar a azul-claro (faixa a oeste da costa)
+  doc.setFont('helvetica','italic').setFontSize(6.5).setTextColor(56,130,190);{const p=P(41.2,-9.05);if(den(...p))doc.text('Oceano Atlântico',p[0],p[1],{angle:90})}
+  doc.setTextColor(120,120,120);{const p=P(42.05,-7.45);if(den(...p))doc.text('Espanha',p[0],p[1])}
+  [25,50,100].filter(r=>r<=CFG.SIS.raio).forEach(r=>{doc.setDrawColor(148,163,184).setLineWidth(.2).setLineDashPattern([.8,.8],0).circle(cx,cy,r*k,'S');doc.setLineDashPattern([],0);
+    doc.setFont('helvetica','normal').setFontSize(5.8).setTextColor(100,116,139).text(r+' km',cx+r*k*.71+.6,cy-r*k*.71-.4)});
+  // concelho
+  const g=FREG.m,an=g.type==='Polygon'?[g.coordinates[0]]:g.coordinates.map(p=>p[0]);
+  doc.setFillColor(253,224,71).setDrawColor(161,98,7).setLineWidth(.25);
+  an.forEach(a=>{const pts=a.map(([lo,la])=>P(la,lo)),d=pts.slice(1).map((q,i)=>[q[0]-pts[i][0],q[1]-pts[i][1]]);doc.lines(d,pts[0][0],pts[0][1],[1,1],'FD',true)});
+  SIS_LOC.forEach(([n,la,lo])=>{const [px,py]=P(la,lo);if(!den(px,py))return;doc.setFillColor(30,41,59).circle(px,py,.55,'F');
+    doc.setFont('helvetica',n==='Braga'?'bold':'normal').setFontSize(n==='Braga'?7:6.3).setTextColor(30,41,59).text(san(n),px+1.1,py-.8)});
+  // sismos (os mais fracos primeiro, para os maiores ficarem por cima)
+  D.map((s0,i)=>[s0,i]).sort((a,b)=>(a[0].mag||0)-(b[0].mag||0)).forEach(([s0,i])=>{const [px,py]=P(s0.lat,s0.lon);if(!den(px,py))return;const r=1.3+.9*Math.max(0,s0.mag||0);
+    const cor=s0.mag>=3?[220,38,38]:s0.mag>=2?[249,115,22]:[234,179,8];doc.setFillColor(...cor).setDrawColor(30,41,59).setLineWidth(.25).circle(px,py,r,'FD');
+    doc.setFont('helvetica','bold').setFontSize(6).setTextColor(17,24,39).text(String(i+1),px+r+.5,py+1)});
+  doc.setFont('helvetica','normal').setFontSize(6).setTextColor(100,116,139).text(san('Costa e fronteira aproximadas · concelho de Braga a amarelo'),x+1.5,y+h-1.5)}
 function relPdf(d,o){
   const J=window.jspdf;if(!J||!J.jsPDF)throw new Error('biblioteca PDF indisponível (sem rede?)');
   const doc=new J.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,CW=W-2*M,n=relNivel(d,o);
@@ -2411,6 +2476,21 @@ function relPdf(d,o){
     const h=relMapa(doc,d,M,y,CW,150,falta);y+=h+1;
     par('Nível de risco por freguesia: combina a precipitação prevista, a suscetibilidade da freguesia e o histórico de inundações registado no Ifprotec (2021-2026). Indicador relativo; não substitui a cartografia oficial de risco.')}
   if(sx(o,'oc')&&d.oc){const l=ft(o,'oc',relOcLin(d));if(l.length){sec('Ocorrências em curso (Ifprotec)');l.forEach((t,i)=>par(t,i>0))}}
+  if(sx(o,'sis')&&SIS.dados){const D=sis7().slice().reverse();if(D.length)falta(130);sec(`Sismos dos últimos 7 dias (até ${CFG.SIS.raio} km de Braga)`);
+    if(!D.length)par(`Sem sismos registados pelo IPMA nos últimos 7 dias até ${CFG.SIS.raio} km de Braga.`,false);
+    else{const mx=D.reduce((m,x)=>x.mag!=null&&x.mag>m?x.mag:m,-9),sen=D.filter(x=>x.sentido).length;
+      par(`${D.length} sismo${D.length>1?'s':''} registado${D.length>1?'s':''} pelo IPMA; maior magnitude ${mx>-9?mx.toLocaleString('pt-PT',{minimumFractionDigits:1}):'não indicada'}${sen?`; ${sen} sentido${sen>1?'s':''} pela população`:'; nenhum sentido pela população'}.`,false);
+      const mh=Math.min(105,CW*.62);pdfMapaSis(doc,D,M,y+1,mh,mh);
+      // legenda ao lado do mapa
+      const lx=M+mh+4;let ly=y+5;doc.setFont('helvetica','bold').setFontSize(7.5).setTextColor(30,41,59);T('Magnitude',lx,ly);ly+=4;
+      [['menos de 2',[234,179,8],1.3+.9*1.5],['2 a 3',[249,115,22],1.3+.9*2.5],['3 ou mais',[220,38,38],1.3+.9*3.5]].forEach(([t,c0,r])=>{doc.setFillColor(...c0).setDrawColor(30,41,59).setLineWidth(.25).circle(lx+3,ly-1,Math.min(r,3),'FD');doc.setFont('helvetica','normal').setFontSize(7.2).setTextColor(30,41,59);T(t,lx+8,ly);ly+=6.5});
+      doc.setFont('helvetica','normal').setFontSize(6.8).setTextColor(100,116,139);doc.splitTextToSize(san('O tamanho do círculo cresce com a magnitude. O número junto a cada sismo corresponde à linha do quadro. Anéis a 25, 50 e 100 km do centro de Braga.'),CW-mh-6).forEach(l=>{T(l,lx,ly);ly+=3});
+      y+=mh+4;doc.setTextColor(30,41,59);
+      doc.autoTable({startY:y,margin:{left:M,right:M},theme:'grid',styles:{font:'helvetica',fontSize:8,cellPadding:1.2,textColor:[30,41,59],lineColor:[203,213,225],lineWidth:.2,valign:'middle'},headStyles:{fillColor:AZ,textColor:255},
+        head:[['N.º','Dia e hora','Local (IPMA)','Magnitude','Profundidade','Distância a Braga','Sentido']].map(r=>r.map(san)),
+        body:D.map((x,i)=>{const lt=sisLocal(x.t);return[String(i+1),`${rpDM(lt)} ${lt.slice(11,16)}`,x.reg||'-',x.mag!=null?x.mag.toLocaleString('pt-PT',{minimumFractionDigits:1})+(x.tipo?' ('+x.tipo+')':''):'-',x.prof!=null?x.prof+' km':'-',Math.round(x.km)+' km',x.sentido?'Sim'+(x.grau?' (grau '+x.grau+')':''):'Não'].map(c=>san(c))}),
+        columnStyles:{0:{cellWidth:9,halign:'center'},1:{cellWidth:22,halign:'center'},3:{halign:'center'},4:{halign:'center'},5:{halign:'center'},6:{halign:'center'}}});
+      y=doc.lastAutoTable.finalY+2;doc.setFont('helvetica','normal').setFontSize(6.8).setTextColor(100,116,139);T(san('Fonte: IPMA, Rede Sísmica Nacional (dados preliminares; hora legal de Portugal continental).'),M,y+2);y+=6;doc.setTextColor(30,41,59)}}
   if(sx(o,'oc7')&&REL7.dados){const L0=relOc7Lin(),txt=ft(o,'oc7',L0.filter(t=>!t.startsWith('- ')));
     // as relevantes vão em quadro; uma linha retirada no editor sai do quadro
     const rel=relOc7Rel().filter(x=>!(o.ex&&o.ex.has('oc7|- '+rpLinhaSig(x))));
@@ -2571,6 +2651,7 @@ function abrirRelatorio(){
   $('relMsg').textContent='';REL.editado=false;$('relPerL').style.display=$('relCcom').value==='ativo'?'grid':'none';
   relSecsInit();$('relOv').classList.add('on');relRefrescar(false);
   pgDias(7).then(D=>{if(D&&$('relOv').classList.contains('on'))relRefrescar(true)});
+  sisCarregar().then(()=>{if(SIS.dados&&$('relOv').classList.contains('on'))relRefrescar(true)});
   if(temAcesso('ifprotec'))h7Carregar(REL7,true).then(()=>{if(REL7.dados&&$('relOv').classList.contains('on'))relRefrescar(true)})}
 function nomePdf(){const a=REL.d?REL.d.agora:new Date();const p=localNaive(a).replace(/[-:T]/g,'');return`Apoio_Decisao_Meteo_Braga_${p.slice(0,8)}_${p.slice(8,12)}.pdf`}
 function blobB64(b){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(b)})}
