@@ -2250,6 +2250,7 @@ function relOc7Lin(){const D=IFP7.dados;if(!D)return[];
   const L=[`${D.length} ocorrências com detalhe desde ${rpDH(IFP7.de)}${IFP7.total&&IFP7.total>D.length?` (${IFP7.total} no total)`:''}${IFP7.erro?' (histórico indisponível: só as últimas 24 h)':''}. Por dia: ${Object.keys(porDia).sort().map(k=>`${rpDM(k)} ${porDia[k]}`).join('; ')}.`,
     rel.length?`Relevantes (${regra}): ${rel.length}.`:`Sem ocorrências relevantes (${regra}).`];
   rel.forEach(o=>L.push('- '+rpLinhaSig(o)));return L}
+function relOc7Rel(){const D=IFP7.dados||[],temEnt=D.some(o=>ocEnts(o)!=null);return D.filter(o=>ocRelev(o,temEnt)).sort((a,b)=>String(a.data).localeCompare(String(b.data)))}
 function relOcLin(d){if(!d.oc)return[];
   if(!d.oc.total)return['Sem ocorrências significativas em curso no momento da emissão.'];
   const L=[`${d.oc.total} ocorrência(s) em curso no momento da emissão.`];if(d.oc.por.length)L.push(d.oc.por.map(([k,v])=>`${k} (${v})`).join('; ')+'.');return L}
@@ -2404,7 +2405,32 @@ function relPdf(d,o){
     const h=relMapa(doc,d,M,y,CW,150,falta);y+=h+1;
     par('Nível de risco por freguesia: combina a precipitação prevista, a suscetibilidade da freguesia e o histórico de inundações registado no Ifprotec (2021-2026). Indicador relativo; não substitui a cartografia oficial de risco.')}
   if(sx(o,'oc')&&d.oc){const l=ft(o,'oc',relOcLin(d));if(l.length){sec('Ocorrências em curso (Ifprotec)');l.forEach((t,i)=>par(t,i>0))}}
-  if(sx(o,'oc7')&&IFP7.dados){const l=ft(o,'oc7',relOc7Lin());if(l.length){sec('Ocorrências dos últimos 7 dias (Ifprotec)');l.forEach((t,i)=>par(t,i>0))}}
+  if(sx(o,'oc7')&&IFP7.dados){const L0=relOc7Lin(),txt=ft(o,'oc7',L0.filter(t=>!t.startsWith('- ')));
+    // as relevantes vão em quadro; uma linha retirada no editor sai do quadro
+    const rel=relOc7Rel().filter(x=>!(o.ex&&o.ex.has('oc7|- '+rpLinhaSig(x))));
+    if(txt.length||rel.length){sec('Ocorrências dos últimos 7 dias (Ifprotec)');
+      const tabAz=(head,body,cs)=>{doc.autoTable({startY:y,margin:{left:M,right:M},theme:'grid',styles:{font:'helvetica',fontSize:8.2,cellPadding:1.3,textColor:[30,41,59],lineColor:[203,213,225],lineWidth:.2,valign:'middle'},headStyles:{fillColor:AZ,textColor:255},head:[head.map(san)],body:body.map(r=>r.map(c=>san(c))),columnStyles:cs||{}});y=doc.lastAutoTable.finalY+3};
+      const tit=t=>{falta(16);doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(30,41,59);T(t,M,y+3.5);y+=5.5};
+      txt.forEach(t=>{
+        if(t!==L0[0]&&t!==(o.ed&&o.ed['oc7|'+L0[0]])){par(t,false);return}
+        // resumo em quadro: total, tipologia predominante, meios e entidades
+        const D=IFP7.dados,tp=rpConta(D,x=>(x.natureza||'Outras').trim()||'Outras'),mt=D.map(ocMeios).filter(v=>v!=null),et=D.map(ocEnts).filter(v=>v!=null);
+        // a mesma entidade pode vir escrita de formas diferentes (BS / BS Braga / Bombeiros Sapadores de Braga): conta uma vez
+        const entChave=z=>{const u=z.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\b(DE|DO|DA)\s+BRAGA\b|\bBRAGA\b/g,'').replace(/[.\s]+/g,' ').trim();
+          return /SAPADOR|^BS\b|^BSB$/.test(u)?'BS':/VOLUNT|^BV\b|^BVB$/.test(u)?'BV':/PROTEC.*CIVIL|^SMPC\b/.test(u)?'SMPC':/POLICIA DE SEGURANCA|^PSP\b/.test(u)?'PSP':/GUARDA NACIONAL|^GNR\b/.test(u)?'GNR':/CRUZ VERMELHA|^CVP\b/.test(u)?'CVP':u};
+        const nomesM=new Map();D.forEach(x=>String(x.listaEntidades||x.entidadeNome||'').split(/[,;]/).map(z=>z.trim()).filter(Boolean).forEach(z=>{const k=entChave(z),v=nomesM.get(k);if(!v||z.length>v.length)nomesM.set(k,z)}));const nomes=new Set(nomesM.values());
+        const tot=`${D.length}${IFP7.total&&IFP7.total>D.length?` com detalhe (${IFP7.total} no total)`:''}`;
+        const pred=tp.length?`${tp[0][0]} (${tp[0][1]})${tp[1]&&tp[1][1]===tp[0][1]?`; ${tp[1][0]} (${tp[1][1]})`:''}`:'-';
+        const me=[mt.length?mt.reduce((a,b)=>a+b,0)+' meios':'',nomes.size?nomes.size+' entidades diferentes ('+[...nomes].sort((a,b)=>a.localeCompare(b,'pt')).join(', ')+')':et.length?et.reduce((a,b)=>a+b,0)+' empenhamentos de entidades':''].filter(Boolean).join('; ')||'-';
+        tit('Ocorrências últimos 7 dias:');tabAz(['N.º de ocorrências','Tipologia predominante','Meios e entidades totais'],[[tot,pred,me]],{0:{cellWidth:CW*.22,halign:'center'},1:{cellWidth:CW*.33}});
+        const pd=t.split('Por dia: ')[1];if(pd){doc.setFont('helvetica','normal').setFontSize(7.5).setTextColor(100,116,139);T('Por dia: '+pd+(IFP7.erro?' Histórico indisponível: só as últimas 24 h.':''),M,y+1);y+=5;doc.setTextColor(30,41,59)}});
+      if(rel.length){falta(18);doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(30,41,59);T('Ocorrências relevantes:',M,y+3.5);y+=5.5;
+        doc.autoTable({startY:y,margin:{left:M,right:M},theme:'grid',styles:{font:'helvetica',fontSize:8.2,cellPadding:1.3,textColor:[30,41,59],lineColor:[203,213,225],lineWidth:.2,valign:'middle'},headStyles:{fillColor:AZ,textColor:255},
+          head:[['Data e hora','Ocorrência','Freguesia','Meios e entidades']],
+          body:rel.map(x=>{const m=ocMeios(x),e=ocEnts(x),ents=x.listaEntidades||x.entidadeNome||'';
+            return[`${rpDM(x.data)} ${String(x.data).slice(11,16)}`,x.natureza||'Sem natureza',rpFreg(x),[m!=null?m+' meio'+(m===1?'':'s'):'',e!=null?e+' entidade'+(e===1?'':'s'):''].filter(Boolean).join(', ')+(ents?' ('+ents+')':'')].map(c=>san(c))}),
+          columnStyles:{0:{cellWidth:24,halign:'center'},1:{cellWidth:CW*.3},2:{cellWidth:CW*.3}}});
+        y=doc.lastAutoTable.finalY+4}}}
   if(sx(o,'efeitos')){const l=ft(o,'efeitos',relEfeitos(d,n));if(l.length){sec('Efeitos expectáveis');l.forEach(m=>par(m,true))}}
   if(sx(o,'medG')){const l=ft(o,'medG',relMedGerais(n));if(l.length){sec('Medidas recomendadas');l.forEach(m=>par(m,true))}}
   if(sx(o,'medE')){const l=ft(o,'medE',relMedEnt(n));if(l.length){sec('Mobilização de meios e recursos (entidades)');l.forEach(m=>par(m,true))}}
