@@ -1874,16 +1874,20 @@ function diaOc(o){ // '' se for de hoje; 'ontem' ou 'dd/mm' se for de outro dia
 const ocMeios=o=>rpNum(o.meios??o.veiculos),ocEnts=o=>rpNum(o.entidades);
 function ocRelev(o,temEnt){const m=ocMeios(o),e=ocEnts(o);return m!=null&&m>CFG.SIG.meios&&(!temEnt||(e!=null&&e>CFG.SIG.entidades))}
 const IFP7={vista:'24',so:false,dados:null,lido:0,erro:'',aCarregar:false};
-async function ifp7Carregar(forcar){
-  if(IFP7.aCarregar||(!forcar&&IFP7.dados&&Date.now()-IFP7.lido<10*60e3))return;
-  IFP7.aCarregar=true;desenharIfp();
+/* Histórico dos últimos 7 dias. IFP7: quadro do painel (só as ocorrências de natureza pública).
+   REL7: relatório semanal, com o detalhe de todas (incluindo doença súbita, trauma…), pedido com todas=1. */
+const REL7={dados:null,lido:0,erro:'',aCarregar:false};
+async function h7Carregar(O,todas,forcar,depois){
+  if(O.aCarregar||(!forcar&&O.dados&&Date.now()-O.lido<10*60e3))return;
+  O.aCarregar=true;if(depois)depois();
   const ate=localNaive(new Date()),de=localNaive(new Date(Date.now()-7*864e5));
-  const H=await rpHistGet(de,ate);IFP7.aCarregar=false;
-  if(H.erro){IFP7.erro=H.erro;IFP7.dados=rpJuntar(null,de,ate).L}else{IFP7.erro='';IFP7.dados=rpJuntar(H,de,ate).L;IFP7.total=H.total}
+  const H=await rpHistGet(de,ate,todas);O.aCarregar=false;
+  if(H.erro){O.erro=H.erro;O.dados=rpJuntar(null,de,ate).L}else{O.erro='';O.dados=rpJuntar(H,de,ate).L;O.total=H.total}
   // o que o painel já recebe ao vivo (estado, entidade, localização) completa o registo do histórico
-  const viva=new Map((S.ifp||[]).map(o=>[String(o.id),o]));IFP7.dados=IFP7.dados.map(o=>viva.has(String(o.id))?Object.assign({},viva.get(String(o.id)),Object.fromEntries(Object.entries(o).filter(([k,v])=>v!=null&&v!==''))):o);
-  IFP7.tot=Math.max(IFP7.dados.length,H.erro?0:(H.total||0));IFP7.semDet=IFP7.tot-IFP7.dados.length;
-  IFP7.lido=Date.now();IFP7.de=de;desenharIfp()}
+  const viva=new Map((S.ifp||[]).map(o=>[String(o.id),o]));O.dados=O.dados.map(o=>viva.has(String(o.id))?Object.assign({},viva.get(String(o.id)),Object.fromEntries(Object.entries(o).filter(([k,v])=>v!=null&&v!==''))):o);
+  O.tot=Math.max(O.dados.length,H.erro?0:(H.total||0));O.semDet=O.tot-O.dados.length;
+  O.lido=Date.now();O.de=de;if(depois)depois()}
+const ifp7Carregar=forcar=>h7Carregar(IFP7,false,forcar,desenharIfp);
 function ifpVistaIni(){
   document.querySelectorAll('#ifpVista button').forEach(b=>b.onclick=()=>{IFP7.vista=b.dataset.v;document.querySelectorAll('#ifpVista button').forEach(x=>x.classList.toggle('on',x===b));
     if(IFP7.vista==='7d')ifp7Carregar();desenharIfp()});
@@ -2245,14 +2249,14 @@ function relCcomRaw(d,o){
   const L=[];
   L.push(o.ccom==='ativo'?'O Centro de Coordenação Operacional Municipal (CCOM) está ativado'+(o.per?': '+o.per:'')+'.':'O CCOM não está ativado. Mantém-se a monitorização e a avaliação da situação.');
   if(o.nota)L.push(o.nota);return L}
-function relOc7Lin(){const D=IFP7.dados;if(!D)return[];
+function relOc7Lin(){const D=REL7.dados;if(!D)return[];
   const temEnt=D.some(o=>ocEnts(o)!=null),rel=D.filter(o=>ocRelev(o,temEnt)).sort((a,b)=>String(a.data).localeCompare(String(b.data))),porDia={};
   D.forEach(o=>{const k=String(o.data).slice(0,10);porDia[k]=(porDia[k]||0)+1});
   const regra=temEnt?`mais de ${CFG.SIG.meios} meios e mais de ${CFG.SIG.entidades} entidade${CFG.SIG.entidades>1?'s':''}`:`mais de ${CFG.SIG.meios} meios (o Ifprotec não indica o n.º de entidades)`;
-  const L=[`${IFP7.tot||D.length} ocorrências desde ${rpDH(IFP7.de)}${IFP7.erro?' (histórico indisponível: só as últimas 24 h)':''}.`,
+  const L=[`${REL7.tot||D.length} ocorrências desde ${rpDH(REL7.de)}${REL7.erro?' (histórico indisponível: só as últimas 24 h)':''}.`,
     rel.length?`Relevantes (${regra}): ${rel.length}.`:`Sem ocorrências relevantes (${regra}).`];
   rel.forEach(o=>L.push('- '+rpLinhaSig(o)));return L}
-function relOc7Rel(){const D=IFP7.dados||[],temEnt=D.some(o=>ocEnts(o)!=null);return D.filter(o=>ocRelev(o,temEnt)).sort((a,b)=>String(a.data).localeCompare(String(b.data)))}
+function relOc7Rel(){const D=REL7.dados||[],temEnt=D.some(o=>ocEnts(o)!=null);return D.filter(o=>ocRelev(o,temEnt)).sort((a,b)=>String(a.data).localeCompare(String(b.data)))}
 function relOcLin(d){if(!d.oc)return[];
   if(!d.oc.total)return['Sem ocorrências significativas em curso no momento da emissão.'];
   const L=[`${d.oc.total} ocorrência(s) em curso no momento da emissão.`];if(d.oc.por.length)L.push(d.oc.por.map(([k,v])=>`${k} (${v})`).join('; ')+'.');return L}
@@ -2407,7 +2411,7 @@ function relPdf(d,o){
     const h=relMapa(doc,d,M,y,CW,150,falta);y+=h+1;
     par('Nível de risco por freguesia: combina a precipitação prevista, a suscetibilidade da freguesia e o histórico de inundações registado no Ifprotec (2021-2026). Indicador relativo; não substitui a cartografia oficial de risco.')}
   if(sx(o,'oc')&&d.oc){const l=ft(o,'oc',relOcLin(d));if(l.length){sec('Ocorrências em curso (Ifprotec)');l.forEach((t,i)=>par(t,i>0))}}
-  if(sx(o,'oc7')&&IFP7.dados){const L0=relOc7Lin(),txt=ft(o,'oc7',L0.filter(t=>!t.startsWith('- ')));
+  if(sx(o,'oc7')&&REL7.dados){const L0=relOc7Lin(),txt=ft(o,'oc7',L0.filter(t=>!t.startsWith('- ')));
     // as relevantes vão em quadro; uma linha retirada no editor sai do quadro
     const rel=relOc7Rel().filter(x=>!(o.ex&&o.ex.has('oc7|- '+rpLinhaSig(x))));
     if(txt.length||rel.length){sec('Ocorrências dos últimos 7 dias (Ifprotec)');
@@ -2416,16 +2420,16 @@ function relPdf(d,o){
       txt.forEach(t=>{
         if(t!==L0[0]&&t!==(o.ed&&o.ed['oc7|'+L0[0]])){par(t,false);return}
         // resumo em quadro: total, tipologia predominante, meios e entidades
-        const D=IFP7.dados,tp=rpConta(D,x=>(x.natureza||'Outras').trim()||'Outras'),mt=D.map(ocMeios).filter(v=>v!=null),et=D.map(ocEnts).filter(v=>v!=null);
+        const D=REL7.dados,tp=rpConta(D,x=>(x.natureza||'Outras').trim()||'Outras'),mt=D.map(ocMeios).filter(v=>v!=null),et=D.map(ocEnts).filter(v=>v!=null);
         // a mesma entidade pode vir escrita de formas diferentes (BS / BS Braga / Bombeiros Sapadores de Braga): conta uma vez
         const entChave=z=>{const u=z.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\b(DE|DO|DA)\s+BRAGA\b|\bBRAGA\b/g,'').replace(/[.\s]+/g,' ').trim();
           return /SAPADOR|^BS\b|^BSB$/.test(u)?'BS':/VOLUNT|^BV\b|^BVB$/.test(u)?'BV':/PROTEC.*CIVIL|^SMPC\b/.test(u)?'SMPC':/POLICIA DE SEGURANCA|^PSP\b/.test(u)?'PSP':/GUARDA NACIONAL|^GNR\b/.test(u)?'GNR':/CRUZ VERMELHA|^CVP\b/.test(u)?'CVP':u};
         const nomesM=new Map();D.forEach(x=>String(x.listaEntidades||x.entidadeNome||'').split(/[,;]/).map(z=>z.trim()).filter(Boolean).forEach(z=>{const k=entChave(z),v=nomesM.get(k);if(!v||z.length>v.length)nomesM.set(k,z)}));const nomes=new Set(nomesM.values());
-        const tot=String(IFP7.tot||D.length);
+        const tot=String(REL7.tot||D.length);
         const pred=tp.length?`${tp[0][0]} (${tp[0][1]})${tp[1]&&tp[1][1]===tp[0][1]?`; ${tp[1][0]} (${tp[1][1]})`:''}`:'-';
         const me=[mt.length?mt.reduce((a,b)=>a+b,0)+' meios':'',nomes.size?nomes.size+' entidades diferentes ('+[...nomes].sort((a,b)=>a.localeCompare(b,'pt')).join(', ')+')':et.length?et.reduce((a,b)=>a+b,0)+' empenhamentos de entidades':''].filter(Boolean).join('; ')||'-';
         tit('Ocorrências últimos 7 dias:');tabAz(['N.º de ocorrências','Tipologia predominante','Meios e entidades totais'],[[tot,pred,me]],{0:{cellWidth:CW*.22,halign:'center'},1:{cellWidth:CW*.33}});
-        if(IFP7.semDet>0||IFP7.erro){doc.setFont('helvetica','normal').setFontSize(7.5).setTextColor(100,116,139);const ls=doc.splitTextToSize(san(IFP7.erro?'Histórico indisponível: só as últimas 24 h.':`Inclui ${IFP7.semDet} ocorrências de saúde e de outras naturezas que o histórico só conta, sem detalhe: a tipologia predominante, os meios e as entidades referem-se às restantes ${D.length}.`),CW);ls.forEach((l,k)=>T(l,M,y+1+k*3.2));y+=3+ls.length*3.2;doc.setTextColor(30,41,59)}});
+        if(REL7.semDet>0||REL7.erro){doc.setFont('helvetica','normal').setFontSize(7.5).setTextColor(100,116,139);const ls=doc.splitTextToSize(san(REL7.erro?'Histórico indisponível: só as últimas 24 h.':`Inclui ${REL7.semDet} ocorrências de saúde e de outras naturezas que o histórico só conta, sem detalhe: a tipologia predominante, os meios e as entidades referem-se às restantes ${D.length}.`),CW);ls.forEach((l,k)=>T(l,M,y+1+k*3.2));y+=3+ls.length*3.2;doc.setTextColor(30,41,59)}});
       if(rel.length){falta(18);doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(30,41,59);T('Ocorrências relevantes:',M,y+3.5);y+=5.5;
         doc.autoTable({startY:y,margin:{left:M,right:M},theme:'grid',styles:{font:'helvetica',fontSize:8.2,cellPadding:1.3,textColor:[30,41,59],lineColor:[203,213,225],lineWidth:.2,valign:'middle'},headStyles:{fillColor:AZ,textColor:255},
           head:[['Dia','Hora','Ocorrência','Freguesia','Meios e entidades']],
@@ -2567,7 +2571,7 @@ function abrirRelatorio(){
   $('relMsg').textContent='';REL.editado=false;$('relPerL').style.display=$('relCcom').value==='ativo'?'grid':'none';
   relSecsInit();$('relOv').classList.add('on');relRefrescar(false);
   pgDias(7).then(D=>{if(D&&$('relOv').classList.contains('on'))relRefrescar(true)});
-  if(temAcesso('ifprotec'))ifp7Carregar().then(()=>{if(IFP7.dados&&$('relOv').classList.contains('on'))relRefrescar(true)})}
+  if(temAcesso('ifprotec'))h7Carregar(REL7,true).then(()=>{if(REL7.dados&&$('relOv').classList.contains('on'))relRefrescar(true)})}
 function nomePdf(){const a=REL.d?REL.d.agora:new Date();const p=localNaive(a).replace(/[-:T]/g,'');return`Apoio_Decisao_Meteo_Braga_${p.slice(0,8)}_${p.slice(8,12)}.pdf`}
 function blobB64(b){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(b)})}
 
@@ -2922,9 +2926,9 @@ function rpPadrao(){ // semana anterior (segunda 00h a segunda 00h) e previsão 
   $('rpAte').value=seg+'T00:00';$('rpDe').value=rpAddD(seg,-7)+'T00:00';$('rpPrevAte').value=rpAddD(hoje,(8-w)%7||7)}
 
 /* ---- histórico (Apps Script) ---- */
-async function rpHistGet(de,ate){
+async function rpHistGet(de,ate,todas){
   if(!CFG.IFPROTEC||!AUTH.s)return{erro:'Sem ligação ao servidor.'};
-  try{const j=await getJSON(`${CFG.IFPROTEC}?t=${encodeURIComponent(AUTH.s.t)}&acao=hist&de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}&_=${Date.now()}`,45000);
+  try{const j=await getJSON(`${CFG.IFPROTEC}?t=${encodeURIComponent(AUTH.s.t)}&acao=hist&de=${encodeURIComponent(de)}&ate=${encodeURIComponent(ate)}${todas?'&todas=1':''}&_=${Date.now()}`,45000);
     if(j.erro==='sessao'){sessaoExpirada();return{erro:'A sessão terminou.'}}
     if(j.erro)return{erro:j.erro==='sem_acesso'?'Este perfil não tem acesso ao histórico.':j.erro==='periodo'?'Período inválido (máximo 31 dias).':'O servidor respondeu: '+j.erro};
     if(!j.hist)return{erro:'O histórico ainda não está instalado no Apps Script (ficheiro Historico.gs).'};
@@ -3041,7 +3045,7 @@ async function rpGerar(){
   if(RP.tipo==='sem'&&!$('rpPrevAte').value){st.textContent='Indique até que dia vai a previsão.';return}
   st.textContent='A ler o histórico e a previsão…';$('rpGera').disabled=true;
   try{
-    const [H,P]=await Promise.all([rpHistGet(J.de,J.ate),RP.tipo==='sem'?rpPrevDiaria($('rpPrevAte').value):Promise.resolve(null),RP.tipo==='sem'?pgDias(7):Promise.resolve(null)]);
+    const [H,P]=await Promise.all([rpHistGet(J.de,J.ate,true),RP.tipo==='sem'?rpPrevDiaria($('rpPrevAte').value):Promise.resolve(null),RP.tipo==='sem'?pgDias(7):Promise.resolve(null)]);
     RP.num=null;RP.H=H.erro?null:H;RP.erroH=H.erro||'';RP.prevD=P;
     const r=rpJuntar(RP.H,J.de,J.ate);RP.L=r.L;RP.J=J;RP.agora=new Date();
     RP.txt=rpTextos(J.de,J.ate,r.extra);RP.ger=Object.assign({},RP.txt);
