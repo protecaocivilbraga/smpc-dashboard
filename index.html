@@ -3197,7 +3197,7 @@ function rpRefrescar(manterEmail){
     if(!RP.J)return;const o=rpOpc(RP.num),av=$('rpAviso');
     $('rpAssunto').value=rpAssunto(o);if(!RP.emailEd||!manterEmail)$('rpCorpo').value=rpEmail(o);
     rpNumMostrar();
-    try{const doc=rpPdf(o),np=doc.getNumberOfPages();RP.pdf=doc.output('blob');if(RP.url)URL.revokeObjectURL(RP.url);RP.url=URL.createObjectURL(RP.pdf);$('rpPdf').src=RP.url;$('rpAbrir').href=RP.url;
+    try{const doc=rpPdfUma(o),np=doc.getNumberOfPages();RP.pdf=doc.output('blob');if(RP.url)URL.revokeObjectURL(RP.url);RP.url=URL.createObjectURL(RP.pdf);$('rpPdf').src=RP.url;$('rpAbrir').href=RP.url;
       av.textContent=[...RP.avisos,RP.tipo==='per'&&np>1?`O relatório tem ${np} páginas: encurte o texto ou desmarque secções para caber numa página.`:''].filter(Boolean).join(' ')}
     catch(e){RP.pdf=null;av.textContent='Não foi possível gerar o PDF: '+e.message}},400)}
 function rpAbrir(tipo){
@@ -3231,22 +3231,25 @@ function rpEmail(o){
 function rpPdf(o){
   const Jp=window.jspdf;if(!Jp||!Jp.jsPDF)throw new Error('biblioteca PDF indisponível (sem rede?)');
   const doc=new Jp.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,CW=W-2*M,AZ=[18,53,91],INK=[30,41,59],curto=o.tipo==='per';
-  const FS=curto?8.8:9.5,LH=curto?4.1:4.6,LIM=278;let y;
+  // cmp: grau de compactação (0 a 5) usado pelo relatório de período para caber numa página (ver rpPdfUma)
+  const cmp=curto?(o.cmp||0):0,FS=curto?(cmp>=2?8:8.8):9.5,LH=curto?(cmp>=2?3.6:4.1):4.6,LIM=278;let y;
   const T=(t,x,yy,op)=>doc.text(san(t),x,yy,op);
   const falta=h=>{if(y+h>LIM){doc.addPage();y=16}};
   const sec=t=>{falta(12);y+=curto?1:2;doc.setFont('helvetica','bold').setFontSize(curto?10:11).setTextColor(...AZ);T(t,M,y);doc.setDrawColor(...AZ).setLineWidth(.3).line(M,y+1.5,W-M,y+1.5);y+=curto?5:6;doc.setTextColor(...INK)};
   const par=(t,bul,bold)=>{doc.setFont('helvetica',bold?'bold':'normal').setFontSize(FS);const ls=doc.splitTextToSize(san((bul?'- ':'')+t),CW);falta(ls.length*LH+1);ls.forEach((l,i)=>{T((bul&&i>0?'  ':'')+l,M,y);y+=LH});y+=.6};
   const on=k=>o.on[k]!==false,tx=k=>(o.txt[k]||'').trim(),lin=k=>tx(k).split('\n').map(x=>x.trim()).filter(Boolean);
-  const tab=(head,body,x,w,opt)=>{doc.autoTable(Object.assign({startY:y,margin:{left:x,right:W-x-w},tableWidth:w,theme:'grid',styles:{font:'helvetica',fontSize:curto?7.8:8.2,cellPadding:curto?1:1.3,textColor:INK,lineColor:[203,213,225],lineWidth:.2},headStyles:{fillColor:AZ,textColor:255},head:[head.map(san)],body:body.map(r=>r.map(c=>san(c)))},opt||{}));return doc.lastAutoTable.finalY+(curto?3.5:4.5)};
+  const tab=(head,body,x,w,opt)=>{doc.autoTable(Object.assign({startY:y,margin:{left:x,right:W-x-w},tableWidth:w,theme:'grid',styles:{font:'helvetica',fontSize:curto?(cmp>=2?7.2:7.8):8.2,cellPadding:curto?(cmp>=1?.5:1):1.3,textColor:INK,lineColor:[203,213,225],lineWidth:.2},headStyles:{fillColor:AZ,textColor:255},head:[head.map(san)],body:body.map(r=>r.map(c=>san(c)))},opt||{}));return doc.lastAutoTable.finalY+(curto?3.5:4.5)};
   // linhas "Texto: n" em quadro; as outras linhas em parágrafo
   const pares=k=>{const P=[],R=[];lin(k).forEach(l=>{const m=l.match(RP_PAR);if(m)P.push([m[1],m[2]]);else R.push(l)});return{P,R}};
-  const quadroPares=(k,cab,x,w)=>{const{P,R}=pares(k),col=w<CW;if(!col)R.forEach(l=>par(l,false,/^Total/.test(l)));const B=col?P.concat(R.map(l=>[l,''])):P;
+  const quadroPares=(k,cab,x,w)=>{let{P,R}=pares(k);const col=w<CW;const mx=cmp>=5?3:cmp>=4?4:cmp>=3?5:cmp>=1?8:0;
+    if(mx&&P.length>mx+1){const resto=P.slice(mx).reduce((a,q)=>a+(+q[1]||0),0),n=P.length-mx;P=P.slice(0,mx).concat([[`Outras ${n} (${cab==='Freguesia'?'freguesias':'tipologias'})`,String(resto)]])}
+    if(cmp>=3)R=R.filter(l=>/^Total/.test(l));if(!col)R.forEach(l=>par(l,false,/^Total/.test(l)));const B=col?P.concat(R.map(l=>[l,''])):P;
     if(B.length){falta(10);return tab([cab,'N.º'],B,x,w,{columnStyles:{1:{halign:'right',cellWidth:14}},didParseCell:h=>{if(h.section==='body'&&h.row.index>=P.length)h.cell.styles.fontStyle='italic'}})}return y};
   y=pdfCabecalho(doc,{agora:o.agora,num:o.num,serie:o.serie,linha:o.tipo==='sem'?`Relatório semanal · Histórico ${rpDM(o.J.de)} a ${rpDM(o.J.ate)} · Previsão até ${rpDM($('rpPrevAte').value)}`:`Relatório de período · Últimas ${o.h} h e previsão das próximas ${o.h} h`});
   if(curto)y-=3;
   if(on('prevG')){const G=o.tipo==='per'?(()=>{const r=pgHoras(o.h);return r&&r.cols.length?pgGrafHoras(r):null})():(PG.dias&&PG.dias.length?pgGrafDias(PG.dias):null);
     if(G){sec(o.tipo==='per'?`Previsão para as próximas ${o.h} h`:'Previsão para os próximos 7 dias');y+=pdfPrevGraf(doc,G,M,y-1,CW,curto)}}
-  if(o.tipo==='per'&&on('barr')&&BARR.d&&(BARR.d.estacoes||[]).length){sec('Barragens do Cávado (SVARH, APA)');doc.setFont('helvetica','normal').setFontSize(8).setTextColor(...INK);const ls=doc.splitTextToSize(san(barrResumoTxt()),CW);ls.forEach(l=>{T(l,M,y);y+=3.6});y=pdfBarr(doc,M,y,CW,true,AZ)+3}
+  if(o.tipo==='per'&&on('barr')&&BARR.d&&(BARR.d.estacoes||[]).length){sec('Barragens do Cávado (SVARH, APA)');if(cmp<3){doc.setFont('helvetica','normal').setFontSize(8).setTextColor(...INK);const ls=doc.splitTextToSize(san(barrResumoTxt()),CW);ls.forEach(l=>{T(l,M,y);y+=3.6})}y=pdfBarr(doc,M,y,CW,true,AZ)+3}
   if(o.tipo==='sem'){
     if(on('sintese')&&tx('sintese')){sec('Síntese');lin('sintese').forEach(l=>par(l))}
     if(on('hist')&&tx('hist')){sec(`Histórico da semana anterior (${rpDH(o.J.de)} a ${rpDH(o.J.ate)})`);y=quadroPares('hist','Tipologia',M,CW)}
@@ -3267,8 +3270,11 @@ function rpPdf(o){
     if(on('avisos')&&tx('avisos')){y+=1;doc.setFont('helvetica','bold').setFontSize(FS);falta(6);T('Avisos IPMA',M,y);y+=LH;lin('avisos').forEach(l=>par(l,true))}
     if(on('nota')&&tx('nota')){sec('Informação adicional');lin('nota').forEach(l=>par(l))}
   }else{
-    if(on('prev')&&tx('prev')){sec(`Previsão meteorológica: próximas ${o.h} h`);lin('prev').forEach((l,i)=>par(l,i>0,i===0))}
-    if(on('sig')&&tx('sig')){sec(`Ocorrências significativas: ${rpDH(o.J.de)} a ${rpDH(o.J.ate)}`);lin('sig').forEach(l=>par(l,/ · /.test(l)))}
+    if(on('prev')&&tx('prev')){sec(`Previsão meteorológica: próximas ${o.h} h`);let L=lin('prev');
+      // a compactar: ficam só os blocos acima de Monitorização (o gráfico já mostra todos)
+      if(cmp>=2){const rest=L.slice(1).filter(l=>/Monitoriza[cç][aã]o\s*$/.test(l)).length;L=[L[0]].concat(L.slice(1).filter(l=>!/Monitoriza[cç][aã]o\s*$/.test(l)));if(rest)L.push(`Restantes ${rest} blocos de 6 h em Monitorização (ver gráfico).`)}
+      L.forEach((l,i)=>par(l,i>0,i===0))}
+    if(on('sig')&&tx('sig')){sec(`Ocorrências significativas: ${rpDH(o.J.de)} a ${rpDH(o.J.ate)}`);const L=lin('sig'),mx=cmp>=5?3:cmp>=4?5:cmp>=3?8:99;L.slice(0,mx).forEach(l=>par(l,/ · /.test(l)));if(L.length>mx)par(`… e mais ${L.length-mx} (lista completa no relatório semanal ou no painel).`,false)}
     const F=on('freg')&&tx('freg'),Tp=on('tip')&&tx('tip');
     if(F||Tp){sec('Ocorrências no período: por freguesia e por tipologia');const y0=y,w=(F&&Tp)?CW/2-2:CW;let a=y,b=y;
       if(F){a=quadroPares('freg','Freguesia',M,w)}
@@ -3279,6 +3285,9 @@ function rpPdf(o){
   pdfRodape(doc,{num:o.num,fontes:'Fontes: Ifprotec (registo de ocorrências do SMPC e bombeiros); Open-Meteo (ensembles ECMWF, GFS, ICON-EPS, UKMO, GEM; CC BY 4.0); IPMA (avisos)'+(o.tipo==='sem'?'; briefing CCOS Cávado.':'.'),contacto:true});
   return doc}
 
+/* O relatório de período cabe sempre numa página: se passar, volta a gerar mais compacto
+   (quadros com menos linhas e "Outras", letra um pouco menor, lista de significativas encurtada). */
+function rpPdfUma(o){if(o.tipo!=='per')return rpPdf(o);let d;for(let c=0;c<=5;c++){d=rpPdf(Object.assign({},o,{cmp:c}));if(d.getNumberOfPages()===1){RP.cmp=c;return d}}RP.cmp=6;return d}
 /* ---- numeração, impressão e envio (como o relatório de apoio à decisão) ---- */
 function rpSerie(){return CFG.SERIE[RP.tipo]||'CCOM'}
 function rpNumMostrar(){const a=+localNaive(RP.agora||new Date()).slice(0,4),sr=rpSerie(),j=numLer(a,sr),i=$('rpNumProx');
@@ -3288,7 +3297,7 @@ function rpImprimir(){
   if(!RP.J){$('rpMsg').textContent='Gere primeiro o relatório.';return}
   const a=+localNaive(RP.agora).slice(0,4),sr=rpSerie(),j=numLer(a,sr),n=Math.max(1,Math.floor(+$('rpNumProx').value)||j.prox);
   const num=String(n).padStart(3,'0')+'/'+sr+'/'+a;let doc;
-  try{doc=rpPdf(rpOpc(num))}catch(e){$('rpMsg').textContent='Não foi possível gerar o PDF: '+e.message;return}
+  try{doc=rpPdfUma(rpOpc(num))}catch(e){$('rpMsg').textContent='Não foi possível gerar o PDF: '+e.message;return}
   j.prox=n+1;j.log=(j.log||[]).concat([{ano:a,n:String(n).padStart(3,'0'),quando:localNaive(new Date()).replace('T',' ').slice(0,16),tipo:RP.tipo}]).slice(-60);numGrava(j,sr);
   RP.num=num;RP.pdf=doc.output('blob');if(RP.url)URL.revokeObjectURL(RP.url);RP.url=URL.createObjectURL(RP.pdf);$('rpPdf').src=RP.url;$('rpAbrir').href=RP.url;
   const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';f.src=RP.url;
