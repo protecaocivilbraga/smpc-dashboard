@@ -2415,7 +2415,10 @@ function relPdf(d,o){
         if(t!==L0[0]&&t!==(o.ed&&o.ed['oc7|'+L0[0]])){par(t,false);return}
         // resumo em quadro: total, tipologia predominante, meios e entidades
         const D=IFP7.dados,tp=rpConta(D,x=>(x.natureza||'Outras').trim()||'Outras'),mt=D.map(ocMeios).filter(v=>v!=null),et=D.map(ocEnts).filter(v=>v!=null);
-        const nomes=new Set();D.forEach(x=>String(x.listaEntidades||x.entidadeNome||'').split(/[,;]/).map(z=>z.trim()).filter(Boolean).forEach(z=>nomes.add(z)));
+        // a mesma entidade pode vir escrita de formas diferentes (BS / BS Braga / Bombeiros Sapadores de Braga): conta uma vez
+        const entChave=z=>{const u=z.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\b(DE|DO|DA)\s+BRAGA\b|\bBRAGA\b/g,'').replace(/[.\s]+/g,' ').trim();
+          return /SAPADOR|^BS\b|^BSB$/.test(u)?'BS':/VOLUNT|^BV\b|^BVB$/.test(u)?'BV':/PROTEC.*CIVIL|^SMPC\b/.test(u)?'SMPC':/POLICIA DE SEGURANCA|^PSP\b/.test(u)?'PSP':/GUARDA NACIONAL|^GNR\b/.test(u)?'GNR':/CRUZ VERMELHA|^CVP\b/.test(u)?'CVP':u};
+        const nomesM=new Map();D.forEach(x=>String(x.listaEntidades||x.entidadeNome||'').split(/[,;]/).map(z=>z.trim()).filter(Boolean).forEach(z=>{const k=entChave(z),v=nomesM.get(k);if(!v||z.length>v.length)nomesM.set(k,z)}));const nomes=new Set(nomesM.values());
         const tot=`${D.length}${IFP7.total&&IFP7.total>D.length?` com detalhe (${IFP7.total} no total)`:''}`;
         const pred=tp.length?`${tp[0][0]} (${tp[0][1]})${tp[1]&&tp[1][1]===tp[0][1]?`; ${tp[1][0]} (${tp[1][1]})`:''}`:'-';
         const me=[mt.length?mt.reduce((a,b)=>a+b,0)+' meios':'',nomes.size?nomes.size+' entidades diferentes ('+[...nomes].sort((a,b)=>a.localeCompare(b,'pt')).join(', ')+')':et.length?et.reduce((a,b)=>a+b,0)+' empenhamentos de entidades':''].filter(Boolean).join('; ')||'-';
