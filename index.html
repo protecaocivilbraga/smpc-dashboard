@@ -126,6 +126,10 @@ td.r,th.r{text-align:right}
 .oc:hover{background:#0d1a30}
 .oc .hr{color:var(--suave)}.oc .nt{font-weight:700}.oc .es{color:var(--suave);font-size:10px}
 .oc.rel .nt{color:var(--azul)}
+.barrT{width:100%;border-collapse:collapse;font-size:12px}.barrT th{font-size:10px;color:var(--suave);text-align:right;font-weight:600;padding:3px 5px;border-bottom:1px solid var(--linha)}.barrT th:first-child,.barrT td:first-child{text-align:left}
+.barrT td{text-align:right;padding:4px 5px;border-bottom:1px solid rgba(148,163,184,.12);white-space:nowrap}.barrT td.nm b{display:block}.barrT td.nm small{color:var(--suave);font-size:10px}
+.barrT .vb{display:inline-block;width:46px;height:7px;background:#1e293b;border-radius:3px;vertical-align:middle;margin-left:5px;overflow:hidden}.barrT .vb i{display:block;height:100%;background:#38bdf8}
+.barrT tr.b1 td{background:rgba(234,179,8,.10)}.barrT tr.b2 td{background:rgba(220,38,38,.14)}.barrT .pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
 .oc.relev{border-left:3px solid #f97316;padding-left:4px;background:rgba(249,115,22,.07)}
 .oc .bRel{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:#f97316;color:#111;font-size:9px;font-weight:800;letter-spacing:.3px;vertical-align:1px}
 #ifpVista{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 6px}#ifpVista button{background:#0f1b30;border:1px solid var(--linha);color:var(--suave);border-radius:5px;padding:3px 9px;font-size:11px;cursor:pointer}
@@ -525,6 +529,12 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       </div>
       <p class="aviso-geral">O risco por freguesia é um <b>indicador relativo</b>: mostra a pior situação prevista no horizonte escolhido (24, 48 ou 72 h, ou só o bloco selecionado) e combina o nível de precipitação previsto com a suscetibilidade da freguesia. Esta sobe para <b>alta</b> quando a freguesia tem um troço ARPSI ou uma cheia histórica da APA (dados oficiais, snapshot de 18/11/2026); nas restantes usa a densidade de linhas de água (OpenStreetMap). Soma-se o <b>histórico de inundações</b> registado no Ifprotec pelo SMPC e pelos Bombeiros Sapadores e Voluntários (2021-26): freguesias com 30 ou mais dias de inundação passam a suscetibilidade alta e, quando a chuva prevista em 24 h atinge o valor a partir do qual cada freguesia costuma ter ocorrências, o risco não fica abaixo de Vigilância (nunca se baixa o risco por este critério; cerca de um quarto dos registos não tem localização utilizável, pelo que as contagens são mínimos). Não substitui a cartografia oficial de zonas inundáveis (PMEPCB, PGRI). Os níveis Monitorização, Vigilância, Alerta e Prontidão são propostas a validar pelo CorMPC.</p>
     </div>
+    <div class="card" id="cardBarr" data-mod="previsao">
+        <h2>Barragens do Cávado <span class="nota">SVARH (APA) · leituras horárias · de montante para jusante</span></h2>
+        <div id="barrResumo" class="aviso-geral" style="margin-bottom:6px"></div>
+        <div style="overflow:auto"><table id="barrTab" class="barrT"></table></div>
+        <p class="aviso-geral" style="margin-top:6px">Efluente = caudal que sai da barragem para jusante (turbinado e descarregado). Caudais em m³/s. O gráfico mostra as últimas 48 h: entrada a azul e saída a laranja. A cor de cada barragem é a do próprio SVARH.</p>
+      </div>
     <div class="card" id="cardPrev" data-mod="prevencao">
         <h2>Prevenção de inundações <span class="nota">uso interno · níveis a partir da chuva observada em Braga, 2022-26</span></h2>
         <div class="ctl">
@@ -869,7 +879,7 @@ $('loginBox').onsubmit=async ev=>{
   try{
     const r=await authPost({acao:'login',u:$('lgU').value.trim(),p:$('lgP').value});
     if(!r.ok){$('lgMsg').textContent=r.erro||'Não foi possível entrar.';$('lgP').value='';return}
-    sessaoGuarda(r);$('lgP').value='';$('loginOv').classList.remove('on');aplicarPerfil();carregarIfp();
+    sessaoGuarda(r);$('lgP').value='';$('loginOv').classList.remove('on');aplicarPerfil();carregarIfp();barrCarregar();
   }catch(e){$('lgMsg').textContent='Sem ligação ao servidor. Tente de novo.'}
   finally{b.disabled=false;b.textContent='Entrar'}
 };
@@ -1267,7 +1277,7 @@ const TEMAS={geral:'Geral',cheias:'Chuva e cheias',incendios:'Incêndios rurais'
   const card=sel=>document.querySelector(sel);
   para('geral',$('cardProp'));para('geral',card('section.grid .card[data-mod="avisos"]:not(#cardSis)'));para('geral',$('cardSis'));
   ['semaforo','previsao:not(#cardIR):not(#cardVig)','caudal','freguesias'].forEach(m=>para('cheias',card(`section.grid .card[data-mod="${m.split(':')[0]}"]${m.includes(':')?':'+m.split(':').slice(1).join(':'):''}`)));
-  para('cheias',$('cardPrev'));para('incendios',$('cardIR'));para('incendios',$('cardVig'));para('ocorrencias',document.querySelector('.parOc'));
+  para('cheias',$('cardBarr'));para('cheias',$('cardPrev'));para('incendios',$('cardIR'));para('incendios',$('cardVig'));para('ocorrencias',document.querySelector('.parOc'));
   para('geral',document.querySelector('main > section.card[data-mod="fontes"]'));
   g.style.display='none';
 })();
@@ -1541,7 +1551,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('brOv').classList.
 (function arranque(){
   if(!AUTH.s){document.querySelectorAll('[data-mod]').forEach(el=>el.classList.add('semAcesso'));loginMostra();return}
   aplicarPerfil(); // sessão guardada: mostra já, e confirma no servidor (as permissões podem ter mudado)
-  authPost({acao:'sessao',t:AUTH.s.t}).then(r=>{if(r.ok){sessaoGuarda(r);aplicarPerfil();carregarIfp()}else if(r.erro==='sessao')sessaoExpirada()}).catch(()=>{});
+  authPost({acao:'sessao',t:AUTH.s.t}).then(r=>{if(r.ok){sessaoGuarda(r);aplicarPerfil();carregarIfp();barrCarregar()}else if(r.erro==='sessao')sessaoExpirada()}).catch(()=>{});
 })();
 function relogioPainel(){const d=new Date(),f=o=>new Intl.DateTimeFormat('pt-PT',{timeZone:TZ,...o}).format(d);
   $('hhH').textContent=f({hour:'2-digit',hourCycle:'h23'});$('hhM').textContent=f({minute:'2-digit'}).padStart(2,'0');const sg=f({second:'2-digit'}).padStart(2,'0');$('hhS').textContent=sg;$('hhC').classList.toggle('off',+sg%2===1);
@@ -1927,6 +1937,32 @@ function desenharIfp(){
     L.circleMarker([o.lat,o.lon],{radius:rel?9:7,color:rel?'#f97316':'#0b1220',weight:rel?3:2,fillColor:corEnt(o.entidadeNome),fillOpacity:enc?.45:.95,pane:'agua'})
      .bindTooltip(`<b>${esc(o.natureza||'')}</b>${rel?' · <b style="color:#f97316">relevante</b>':''}<br>${esc(o.entidadeNome||'')}${o.estado?' · '+esc(o.estado):''}<br>${esc(freguesiaDe(o))}${o.data?'<br>'+psDM(o.data)+' '+psHM(o.data):''}`).addTo(gIfp)});
 }
+/* ============ Barragens do Cávado (SVARH, APA), lidas pelo Apps Script (Svarh.gs) ============ */
+const BARR={d:null,erro:'',lido:0};
+async function barrCarregar(){
+  if(!CFG.IFPROTEC||!AUTH.s||!temAcesso('previsao'))return;
+  try{const j=await getJSON(`${CFG.IFPROTEC}?t=${encodeURIComponent(AUTH.s.t)}&acao=barragens&_=${Date.now()}`,45000);
+    if(j.erro==='sessao'){sessaoExpirada();return}
+    if(j.ok){BARR.d=j;BARR.erro=''}
+    else BARR.erro=j.erro==='sem_credenciais'?'Falta a conta do SVARH nas propriedades do Apps Script (SVARH_USER e SVARH_PASS).'
+      :j.erro==='login_falhou'?'O SVARH recusou a entrada: a palavra-passe pode ter expirado (muda a cada 90 dias). Atualize SVARH_PASS nas propriedades do Apps Script.'
+      :j.erro==='sem_acesso'?'Este perfil não tem acesso às barragens.':j.erro==='svarh_indisponivel'?'O SVARH não respondeu. Nova tentativa dentro de 10 minutos.'
+      :/acao|desconhecid/i.test(j.erro)?'O Svarh.gs ainda não está instalado no Apps Script.':'O servidor respondeu: '+j.erro}catch(e){BARR.erro='Sem ligação ao servidor.'}
+  BARR.lido=Date.now();desenharBarr()}
+function barrSpark(S){const v=S.filter(x=>x.ts!=null);if(v.length<2)return'';const W=110,H=26,t0=v[0].ts,t1=v[v.length-1].ts,mx=Math.max(1,...v.map(x=>Math.max(x.afl||0,x.efl||0)));
+  const lin=k=>v.filter(x=>x[k]!=null).map(x=>`${((x.ts-t0)/(t1-t0)*W).toFixed(1)},${(H-1-(x[k]/mx)*(H-3)).toFixed(1)}`).join(' ');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="vertical-align:middle"><polyline fill="none" stroke="#38bdf8" stroke-width="1.2" points="${lin('afl')}"/><polyline fill="none" stroke="#fb923c" stroke-width="1.6" points="${lin('efl')}"/><text x="${W-1}" y="8" font-size="7" fill="#94a3b8" text-anchor="end">${Math.round(mx)}</text></svg>`}
+function desenharBarr(){
+  const t=$('barrTab'),r=$('barrResumo');if(!t)return;
+  if(!BARR.d){t.innerHTML='';r.innerHTML=BARR.erro?`<span style="color:#fca5a5">⚠ ${esc(BARR.erro)}</span>`:'A carregar…';return}
+  const E=BARR.d.estacoes||[],f=(v,d=1)=>v==null?'—':v.toLocaleString('pt-PT',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const nv=x=>x.cor==='RED'||(x.alertaVermelhoEfl!=null&&x.efl!=null&&x.efl>=x.alertaVermelhoEfl)?2:x.cor==='YELLOW'||x.cor==='ORANGE'||(x.alertaAmareloEfl!=null&&x.efl!=null&&x.efl>=x.alertaAmareloEfl)?1:0;
+  const ten=x=>x.tendencia==='UP'?'↑':x.tendencia==='DOWN'?'↓':'→',ult=E.reduce((m,x)=>x.ts&&x.ts>m?x.ts:m,0);
+  const can=E.find(x=>/Cani/.test(x.nome)),alt=E.filter(x=>nv(x));
+  r.innerHTML=(ult?`Última leitura: ${psDM(localNaive(new Date(ult)))} ${localNaive(new Date(ult)).slice(11,16)}.`:'')+(can&&can.efl!=null?` Caniçada, a última antes de Braga, a largar <b>${f(can.efl,0)} m³/s</b>${can.alertaAmareloEfl?` (alerta amarelo do SVARH a partir de ${f(can.alertaAmareloEfl,0)} m³/s)`:''}.`:'')+
+    (alt.length?` <b style="color:#fbbf24">${alt.map(x=>esc(x.nome)).join(', ')} em alerta no SVARH.</b>`:'')+(BARR.erro?` <span style="color:#fca5a5">⚠ ${esc(BARR.erro)} Valores da última leitura conseguida.</span>`:'');
+  t.innerHTML='<tr><th>Barragem</th><th>Volume</th><th>Cota (m)</th><th>Afluente</th><th>Efluente</th><th>Últimas 48 h</th></tr>'+E.map(x=>{const n=nv(x),c=n===2?'#dc2626':n===1?'#eab308':'#22c55e';
+    return `<tr class="${n?'b'+n:''}"><td class="nm"><b><span class="pt" style="background:${c}"></span>${esc(x.nome)}</b><small>${esc(x.concelho)}</small></td><td>${f(x.vol)} % ${ten(x)}<span class="vb"><i style="width:${Math.max(0,Math.min(100,x.vol||0))}%"></i></span></td><td>${f(x.cota,2)}</td><td>${f(x.afl)}</td><td><b>${f(x.efl)}</b>${x.alertaAmareloEfl?`<small style="display:block;color:var(--suave);font-size:9px">alerta ${f(x.alertaAmareloEfl,0)}</small>`:''}</td><td>${barrSpark(x.serie||[])}</td></tr>`}).join('')}
 /* ============ Sismos (IPMA, rede sísmica nacional; ficheiro aberto com os últimos 30 dias) ============ */
 const BRAGA_C=[41.5503,-8.4201];
 function kmEntre(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
@@ -2215,7 +2251,7 @@ desenharPrev();
 if(!EQ_TERRENO0){ // no modo terreno (conta das equipas, no telemóvel) não se carrega nada disto
 criarSat();
 carregarFreguesias().then(()=>{carregarAgua();try{eqDesenhar();eqDesenharMapa()}catch(e){}});
-ifpVistaIni();carregarIfp();carregarAvisos();carregarModelos();sisCarregar();setInterval(()=>sisCarregar(),15*60e3);carregarRio();carregarIR();setInterval(carregarIR,1800*1000);carregarRCM();setInterval(carregarRCM,3600*1000);
+ifpVistaIni();carregarIfp();carregarAvisos();carregarModelos();barrCarregar();setInterval(barrCarregar,10*60e3);sisCarregar();setInterval(()=>sisCarregar(),15*60e3);carregarRio();carregarIR();setInterval(carregarIR,1800*1000);carregarRCM();setInterval(carregarRCM,3600*1000);
 setInterval(carregarIfp,CFG.ATUALIZAR.ifp*1000);
 setInterval(carregarAvisos,CFG.ATUALIZAR.av*1000);
 setInterval(carregarModelos,CFG.ATUALIZAR.mod*1000);
