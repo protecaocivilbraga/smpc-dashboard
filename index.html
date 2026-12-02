@@ -126,6 +126,10 @@ td.r,th.r{text-align:right}
 .oc:hover{background:#0d1a30}
 .oc .hr{color:var(--suave)}.oc .nt{font-weight:700}.oc .es{color:var(--suave);font-size:10px}
 .oc.rel .nt{color:var(--azul)}
+.oc.relev{border-left:3px solid #f97316;padding-left:4px;background:rgba(249,115,22,.07)}
+.oc .bRel{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:#f97316;color:#111;font-size:9px;font-weight:800;letter-spacing:.3px;vertical-align:1px}
+#ifpVista{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 6px}#ifpVista button{background:#0f1b30;border:1px solid var(--linha);color:var(--suave);border-radius:5px;padding:3px 9px;font-size:11px;cursor:pointer}
+#ifpVista button.on{background:#1e3a5f;color:#e2e8f0;border-color:#3b82f6}#ifpVista label{font-size:11px;color:var(--suave);display:flex;gap:4px;align-items:center;margin-left:auto}
 .parOc{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;align-items:start}
 #ifpLista,#eqQuadro{max-height:420px;overflow:auto}
 .vazio{color:var(--cinza);font-size:11px;padding:4px 0}
@@ -534,6 +538,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
     <div class="parOc">
     <div class="card" id="cardIfp" data-mod="ifprotec">
         <h2>Ocorrências SMPC e bombeiros <span class="nota">Ifprotec · SMPC 24 h · bombeiros ativas, exceto doença súbita e trauma</span></h2>
+        <div id="ifpVista"><button type="button" data-v="24" class="on">Últimas 24 h</button><button type="button" data-v="7d">Últimos 7 dias</button><label><input type="checkbox" id="ifpSoRel"> só relevantes</label></div>
         <div id="ifpResumo" class="aviso-geral" style="margin-bottom:6px"></div>
         <div id="ifpLista"><div class="vazio">A carregar…</div></div>
       </div>
@@ -1854,7 +1859,7 @@ async function carregarIfp(){
     if(j.erro)throw new Error(j.erro==='sem_acesso'?'sem permissão':j.erro);
     S.ifp=j.ocorrencias||[];S.ifpHist=Array.isArray(j.hist)?j.hist:null;S.ifpRes={api:(j.api!=null?j.api:null),horas:j.horas||24,total:j.total||0,outras:j.outras||0,enc:j.encerradas||0,emCurso:(j.emCurso!=null?j.emCurso:null),porFreg:j.outrasPorFreguesia||{}};
     estado('ifp','ok',fmtHM(new Date(j.atualizado||Date.now())));
-    verificarNovasIfp();
+    verificarNovasIfp();if(IFP7.vista==='7d')ifp7Carregar();
   }catch(e){estado('ifp','err','erro: '+e.message)}
   desenharRisco();desenharKpis();
 }
@@ -1864,21 +1869,50 @@ function diaOc(o){ // '' se for de hoje; 'ontem' ou 'dd/mm' se for de outro dia
   const d0=String(o.data).slice(0,10),hoje=iso(h),ont=iso(new Date(h.getTime()-864e5));
   return d0===hoje?'':d0===ont?'ontem':d0.slice(8,10)+'/'+d0.slice(5,7);
 }
+/* Relevante: mais de CFG.SIG.meios meios e mais de CFG.SIG.entidades entidade (a mesma regra das "ocorrências significativas" dos relatórios).
+   Se o Ifprotec não indicar o número de entidades em nenhuma ocorrência, conta só o número de meios. */
+const ocMeios=o=>rpNum(o.meios??o.veiculos),ocEnts=o=>rpNum(o.entidades);
+function ocRelev(o,temEnt){const m=ocMeios(o),e=ocEnts(o);return m!=null&&m>CFG.SIG.meios&&(!temEnt||(e!=null&&e>CFG.SIG.entidades))}
+const IFP7={vista:'24',so:false,dados:null,lido:0,erro:'',aCarregar:false};
+async function ifp7Carregar(forcar){
+  if(IFP7.aCarregar||(!forcar&&IFP7.dados&&Date.now()-IFP7.lido<10*60e3))return;
+  IFP7.aCarregar=true;desenharIfp();
+  const ate=localNaive(new Date()),de=localNaive(new Date(Date.now()-7*864e5));
+  const H=await rpHistGet(de,ate);IFP7.aCarregar=false;
+  if(H.erro){IFP7.erro=H.erro;IFP7.dados=rpJuntar(null,de,ate).L}else{IFP7.erro='';IFP7.dados=rpJuntar(H,de,ate).L;IFP7.total=H.total}
+  // o que o painel já recebe ao vivo (estado, entidade, localização) completa o registo do histórico
+  const viva=new Map((S.ifp||[]).map(o=>[String(o.id),o]));IFP7.dados=IFP7.dados.map(o=>viva.has(String(o.id))?Object.assign({},viva.get(String(o.id)),Object.fromEntries(Object.entries(o).filter(([k,v])=>v!=null&&v!==''))):o);
+  IFP7.lido=Date.now();IFP7.de=de;desenharIfp()}
+function ifpVistaIni(){
+  document.querySelectorAll('#ifpVista button').forEach(b=>b.onclick=()=>{IFP7.vista=b.dataset.v;document.querySelectorAll('#ifpVista button').forEach(x=>x.classList.toggle('on',x===b));
+    if(IFP7.vista==='7d')ifp7Carregar();desenharIfp()});
+  const c=$('ifpSoRel');if(c)c.onchange=()=>{IFP7.so=c.checked;desenharIfp()}}
 function desenharIfp(){
   gIfp.clearLayers();
   const l=$('ifpLista'),r=$('ifpResumo');if(!l)return;
   if(!CFG.IFPROTEC){r.textContent='';l.innerHTML='<div class="vazio">Ligação ao Ifprotec por configurar.</div>';return}
-  const R=S.ifpRes;
-  if(R){const pf=Object.entries(R.porFreg||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`${esc(n.replace(/^Uni[aã]o das freguesias de\s+/i,'UF '))} (${c})`).join(' · ');
-    r.innerHTML=(R.api===0?'<span style="color:#fca5a5">⚠ O Ifprotec devolveu 0 registos ao intermediário (confirme o acesso/palavra-passe da conta de leitura). </span>':(R.api>0&&!R.total?`<span style="color:#fca5a5">⚠ O Ifprotec devolveu ${R.api} registos mas nenhum passou os filtros (possível alteração de campos). </span>`:''))+`<b>${R.total}</b> ocorrências · <b>${S.ifp.length}</b> com detalhe`+(R.enc?` (+${R.enc} encerradas)`:'')+'.'+(R.outras?` Outras ${R.outras} só no total${pf?': '+pf:''}.`:'')}
-  const lista=[...S.ifp].sort((a,b)=>String(b.data).localeCompare(String(a.data)));
-  if(!lista.length){l.innerHTML='<div class="vazio">Sem ocorrências ativas nem do SMPC nas últimas 24 h.</div>';return}
-  l.innerHTML=lista.map((o,i)=>{const enc=/encerrad/i.test(o.estado||'');const fr=freguesiaDe(o);
-    return `<div class="oc" data-i="${i}" style="${enc?'opacity:.6':''}"><div class="hr mono">${o.data?fmtHM(new Date(o.data)):'--:--'}${diaOc(o)?`<span style="display:block;font-size:9px;color:#64748b">${diaOc(o)}</span>`:''}</div><div><span class="nt">${esc(o.natureza||'')}</span><div class="es"><b style="color:${corEnt(o.entidadeNome)}">${esc(o.entidadeNome||'')}</b> · ${esc(o.estado||'')} · ${fr?esc(fr):'freguesia não indicada'}${o.operacionais?' · '+o.operacionais+' operac.':''}${o.lat==null?' · sem localização':''}</div></div></div>`}).join('');
+  const v7=IFP7.vista==='7d',R=S.ifpRes,regra=`mais de ${CFG.SIG.meios} meios e mais de ${CFG.SIG.entidades} entidade${CFG.SIG.entidades>1?'s':''}`;
+  let base=v7?(IFP7.dados||[]):[...S.ifp];
+  const temEnt=base.some(o=>ocEnts(o)!=null),nRel=base.filter(o=>ocRelev(o,temEnt)).length;
+  const regraTxt=temEnt?regra:`mais de ${CFG.SIG.meios} meios; o Ifprotec não indica o n.º de entidades`;
+  if(v7){
+    if(IFP7.aCarregar&&!IFP7.dados){r.textContent='';l.innerHTML='<div class="vazio">A ler o histórico dos últimos 7 dias…</div>';return}
+    const porDia={};base.forEach(o=>{const d=String(o.data).slice(0,10);porDia[d]=(porDia[d]||0)+1});
+    r.innerHTML=(IFP7.erro?`<span style="color:#fca5a5">⚠ ${esc(IFP7.erro)} Mostram-se só as das últimas 24 h que o painel já tem.</span> `:'')+
+      `<b>${base.length}</b> ocorrências com detalhe desde ${psDM(IFP7.de||'')} ${psHM(IFP7.de||'')}${IFP7.total&&IFP7.total>base.length?` (${IFP7.total} no total)`:''} · <b style="color:#fb923c">${nRel}</b> relevantes (${regraTxt}).`+
+      `<br><span style="font-size:10px;color:var(--suave)">Por dia: ${Object.keys(porDia).sort().map(d=>`${psDM(d)} ${porDia[d]}`).join(' · ')}</span>`}
+  else if(R){const pf=Object.entries(R.porFreg||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`${esc(n.replace(/^Uni[aã]o das freguesias de\s+/i,'UF '))} (${c})`).join(' · ');
+    r.innerHTML=(R.api===0?'<span style="color:#fca5a5">⚠ O Ifprotec devolveu 0 registos ao intermediário (confirme o acesso/palavra-passe da conta de leitura). </span>':(R.api>0&&!R.total?`<span style="color:#fca5a5">⚠ O Ifprotec devolveu ${R.api} registos mas nenhum passou os filtros (possível alteração de campos). </span>`:''))+`<b>${R.total}</b> ocorrências · <b>${S.ifp.length}</b> com detalhe`+(R.enc?` (+${R.enc} encerradas)`:'')+'.'+(R.outras?` Outras ${R.outras} só no total${pf?': '+pf:''}.`:'')+(nRel?` <b style="color:#fb923c">${nRel}</b> relevante${nRel>1?'s':''} (${regraTxt}).`:'')}
+  const lista=base.filter(o=>!IFP7.so||ocRelev(o,temEnt)).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+  if(!lista.length){l.innerHTML=`<div class="vazio">${IFP7.so?'Sem ocorrências relevantes neste período.':v7?'Sem ocorrências nos últimos 7 dias.':'Sem ocorrências ativas nem do SMPC nas últimas 24 h.'}</div>`;return}
+  l.innerHTML=lista.map((o,i)=>{const enc=/encerrad/i.test(o.estado||'')||(v7&&!o.estado);const fr=freguesiaDe(o),rel=ocRelev(o,temEnt),m=ocMeios(o),e=ocEnts(o);
+    const det=[m!=null?m+' meio'+(m===1?'':'s'):'',e!=null?e+' entidade'+(e===1?'':'s'):''].filter(Boolean).join(', ');
+    const ents=o.listaEntidades||'';
+    return `<div class="oc${rel?' relev':''}" data-i="${i}" style="${enc&&!rel?'opacity:.6':''}"><div class="hr mono">${o.data?fmtHM(new Date(o.data)):'--:--'}${diaOc(o)?`<span style="display:block;font-size:9px;color:#64748b">${diaOc(o)}</span>`:''}</div><div><span class="nt">${esc(o.natureza||'')}</span>${rel?'<span class="bRel">RELEVANTE</span>':''}<div class="es">${o.entidadeNome?`<b style="color:${corEnt(o.entidadeNome)}">${esc(o.entidadeNome)}</b> · `:''}${o.estado?esc(o.estado)+' · ':''}${fr?esc(fr):'freguesia não indicada'}${det?' · '+det:''}${ents?' ('+esc(ents)+')':''}${o.operacionais?' · '+o.operacionais+' operac.':''}${o.lat==null?' · sem localização':''}</div></div></div>`}).join('');
   l.querySelectorAll('.oc').forEach(e=>e.onclick=()=>{const o=lista[+e.dataset.i];if(o.lat!=null)mapa.flyTo([o.lat,o.lon],14)});
-  lista.forEach(o=>{if(o.lat==null||o.lon==null)return;const enc=/encerrad/i.test(o.estado||'');
-    L.circleMarker([o.lat,o.lon],{radius:7,color:'#0b1220',weight:2,fillColor:corEnt(o.entidadeNome),fillOpacity:enc?.45:.95,pane:'agua'})
-     .bindTooltip(`<b>${esc(o.natureza||'')}</b><br>${esc(o.entidadeNome||'')} · ${esc(o.estado||'')}<br>${esc(freguesiaDe(o))}`).addTo(gIfp)});
+  lista.forEach(o=>{if(o.lat==null||o.lon==null)return;const enc=/encerrad/i.test(o.estado||'')||(v7&&!o.estado),rel=ocRelev(o,temEnt);
+    L.circleMarker([o.lat,o.lon],{radius:rel?9:7,color:rel?'#f97316':'#0b1220',weight:rel?3:2,fillColor:corEnt(o.entidadeNome),fillOpacity:enc?.45:.95,pane:'agua'})
+     .bindTooltip(`<b>${esc(o.natureza||'')}</b>${rel?' · <b style="color:#f97316">relevante</b>':''}<br>${esc(o.entidadeNome||'')}${o.estado?' · '+esc(o.estado):''}<br>${esc(freguesiaDe(o))}${o.data?'<br>'+psDM(o.data)+' '+psHM(o.data):''}`).addTo(gIfp)});
 }
 async function carregarAvisos(){
   try{
@@ -2136,7 +2170,7 @@ desenharPrev();
 if(!EQ_TERRENO0){ // no modo terreno (conta das equipas, no telemóvel) não se carrega nada disto
 criarSat();
 carregarFreguesias().then(()=>{carregarAgua();try{eqDesenhar();eqDesenharMapa()}catch(e){}});
-carregarIfp();carregarAvisos();carregarModelos();carregarRio();carregarIR();setInterval(carregarIR,1800*1000);carregarRCM();setInterval(carregarRCM,3600*1000);
+ifpVistaIni();carregarIfp();carregarAvisos();carregarModelos();carregarRio();carregarIR();setInterval(carregarIR,1800*1000);carregarRCM();setInterval(carregarRCM,3600*1000);
 setInterval(carregarIfp,CFG.ATUALIZAR.ifp*1000);
 setInterval(carregarAvisos,CFG.ATUALIZAR.av*1000);
 setInterval(carregarModelos,CFG.ATUALIZAR.mod*1000);
@@ -2835,7 +2869,7 @@ const RP_SECS={
   sem:[['prevG','Gráfico: previsão para os próximos 7 dias',0],['sintese','Síntese',3],['hist','Histórico da semana: total e tipologias ("Tipologia: n")',7],['sig','Ocorrências significativas (uma por linha)',5],['freg','Freguesias afetadas ("Freguesia: n")',6],['pront','Estados de prontidão em vigor (briefing CCOS Cávado)',2],['prevTab','Previsão: quadro diário (gerado pelo painel)',0],['prev','Previsão: comentário',5],['avisos','Avisos IPMA',3],['nota','Informação adicional',2]],
   per:[['prevG','Gráfico: previsão para o período',0],['prev','Previsão meteorológica',5],['sig','Ocorrências significativas no período',4],['freg','Ocorrências por freguesia ("Freguesia: n")',6],['tip','Ocorrências por tipologia ("Tipologia: n")',6],['nota','Informação adicional',2]]};
 const RP_PAR=/^(.+?):\s*(\d+)\s*$/;
-const rpNum=x=>typeof x==='number'&&isFinite(x)?x:Array.isArray(x)?x.length:(x!=null&&x!==''&&!isNaN(+x)?+x:null);
+function rpNum(x){return typeof x==='number'&&isFinite(x)?x:Array.isArray(x)?x.length:(x!=null&&x!==''&&!isNaN(+x)?+x:null)}
 const rpAddD=(dia,n)=>{const d=new Date(dia+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const rpDow=dia=>new Date(dia+'T00:00:00Z').getUTCDay();
 const rpDM=t=>String(t).slice(8,10)+'/'+String(t).slice(5,7);
