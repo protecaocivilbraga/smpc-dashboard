@@ -89,7 +89,8 @@ main{padding:8px 12px 14px;display:grid;gap:8px}
 #temaPainel[hidden]{display:none}
 #temaPainel .tpH{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--linha)}#temaPainel .tpH button{background:none;border:0;color:var(--suave);font-size:22px;cursor:pointer;line-height:1}
 #temaPainel .tpC{padding:8px;display:none;gap:8px}#temaPainel .tpC.on{display:grid;align-content:start}
-#temaPainel .tpC[data-tema="cheias"].on{grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));align-items:start}#temaPainel .tpC[data-tema="geral"].on{grid-template-columns:minmax(0,1fr)}
+#temaPainel .tpC[data-tema="cheias"].on{grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));align-items:start}
+#temaPainel .tpC[data-tema="cheias"].on{grid-template-rows:auto 1fr}#temaPainel .tpC[data-tema="cheias"].on>.card[data-mod="semaforo"]{grid-row:span 2} /* o semáforo ocupa duas linhas: o caudal e as barragens ficam empilhados ao lado, sem espaço vazio */#temaPainel .tpC[data-tema="geral"].on{grid-template-columns:minmax(0,1fr)}
 .kpi.pn2{border-color:#f97316}.kpi.pn3{border-color:#ef4444;animation:kpiPulso 1.6s infinite}.kpi.tema{cursor:pointer}.kpi.tema:hover{border-color:var(--azul)}.kpi.al1{border-color:#facc15}.kpi.al2{border-color:#ef4444;animation:kpiPulso 1.6s infinite}@keyframes kpiPulso{50%{box-shadow:0 0 0 3px rgba(239,68,68,.45)}}
 .kpi .s b{color:var(--texto)}
 @media(max-width:1000px){.palco{grid-template-columns:minmax(0,1fr)}#temas{flex-direction:row;flex-wrap:wrap}#temas button{flex:1 1 140px}}
@@ -1276,8 +1277,9 @@ const TEMAS={geral:'Geral',cheias:'Chuva e cheias',incendios:'Incêndios rurais'
   const para=(t,el)=>{if(el)document.querySelector(`#temaPainel .tpC[data-tema="${t}"]`).appendChild(el)};
   const card=sel=>document.querySelector(sel);
   para('geral',$('cardProp'));para('geral',card('section.grid .card[data-mod="avisos"]:not(#cardSis)'));para('geral',$('cardSis'));
-  ['semaforo','previsao:not(#cardIR):not(#cardVig)','caudal','freguesias'].forEach(m=>para('cheias',card(`section.grid .card[data-mod="${m.split(':')[0]}"]${m.includes(':')?':'+m.split(':').slice(1).join(':'):''}`)));
-  para('cheias',$('cardBarr'));para('cheias',$('cardPrev'));para('incendios',$('cardIR'));para('incendios',$('cardVig'));para('ocorrencias',document.querySelector('.parOc'));
+  // as barragens ficam logo a seguir ao caudal modelado (mesma coluna, sem espaço vazio entre os dois)
+  ['semaforo','previsao:not(#cardIR):not(#cardVig)','caudal','freguesias'].forEach(m=>{para('cheias',card(`section.grid .card[data-mod="${m.split(':')[0]}"]${m.includes(':')?':'+m.split(':').slice(1).join(':'):''}`));if(m==='caudal')para('cheias',$('cardBarr'))});
+  para('cheias',$('cardPrev'));para('incendios',$('cardIR'));para('incendios',$('cardVig'));para('ocorrencias',document.querySelector('.parOc'));
   para('geral',document.querySelector('main > section.card[data-mod="fontes"]'));
   g.style.display='none';
 })();
