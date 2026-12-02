@@ -802,6 +802,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <div id="vpEstado" class="rn" role="status"></div>
       <label>Síntese (editável)<textarea id="vpSintese" rows="4"></textarea></label>
       <label>Trabalhos internos e outra atividade (uma linha por trabalho)<textarea id="vpInternos" rows="4" placeholder="Ex.: Pintura da sala de formação do Centro Municipal de Proteção Civil"></textarea></label>
+      <label><span id="vpProgTit">Serviços programados para a semana seguinte</span> (uma linha por serviço; comece por "Seg:", "Ter 09/12:"… para sair em quadro por dia)<textarea id="vpProg" rows="5" placeholder="Seg: Biotrituração de sobrantes em Palmeira&#10;Qua: Ação de sensibilização na EB de Gualtar&#10;Toda a semana: Manutenção das faixas de gestão de combustível"></textarea></label>
       <fieldset><legend>Ocorrências e fotos (verde = entra no relatório; mude a ocorrência na lista por baixo da foto)</legend><div id="vpLista" style="display:grid;gap:8px"><p class="rn">Escolha a semana e carregue.</p></div></fieldset>
       <label>Fotos por ocorrência no PDF (máximo)<select id="vpMax"><option>3</option><option selected>6</option><option>9</option></select></label>
       <label>Assunto do email<input id="vpAssunto"></label>
@@ -3335,7 +3336,7 @@ function rpPdfUma(o){if(o.tipo!=='per')return rpPdf(o);let d;for(let c=0;c<=5;c+
    enviados seguidos contam juntos); o CorMPC confirma ou muda antes de gerar o PDF. */
 const VP={oc:[],fotos:[],atr:{},inc:{},img:{},dim:{},pdf:null,url:null,de:'',ate:''};
 const vpKey=()=>'smpc_vp_'+VP.de.slice(0,10);
-function vpGuarda(){try{localStorage.setItem(vpKey(),JSON.stringify({atr:VP.atr,inc:VP.inc,int:$('vpInternos').value,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
+function vpGuarda(){try{localStorage.setItem(vpKey(),JSON.stringify({atr:VP.atr,inc:VP.inc,int:$('vpInternos').value,prog:$('vpProg').value,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
 function vpSegAnterior(){const d=new Date(localNaive(new Date()).slice(0,10)+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w-7);return d.toISOString().slice(0,10)}
 function vpAbrir(){if(!rpPode()){alert('Só os perfis CorMPC e SMPC geram este relatório.');return}
   if(!$('vpSeg').value)$('vpSeg').value=vpSegAnterior();$('vpOv').classList.add('on');if(!VP.oc.length)vpCarregar()}
@@ -3350,7 +3351,8 @@ async function vpCarregar(){
   VP.oc=rpJuntar(H,VP.de,VP.ate).L.map(o=>viva.has(String(o.id))?Object.assign({},viva.get(String(o.id)),Object.fromEntries(Object.entries(o).filter(([k,v])=>v!=null&&v!==''))):o).filter(x=>String(x.data)>=VP.de&&String(x.data)<=VP.ate).filter(x=>entChaveG(String(x.entidadeNome||''))==='SMPC').sort((a,b)=>String(a.data).localeCompare(String(b.data)));
   VP.fotos=F.ok?F.fotos:[];VP.ferro=F.ok?'':F.erro==='sem_pasta'?'Falta instalar a pasta das fotos (instalarFotosVP no Apps Script).':/acao|desconhecid/i.test(F.erro||'')?'O FotosVP.gs ainda não está instalado no Apps Script.':'Fotos indisponíveis ('+(F.erro||'erro')+').';
   let g={};try{g=JSON.parse(localStorage.getItem(vpKey())||'{}')}catch(e){}
-  VP.atr=g.atr||{};VP.inc=g.inc||{};VP.sinEd=!!g.sinEd;$('vpInternos').value=g.int||'';
+  VP.atr=g.atr||{};VP.inc=g.inc||{};VP.sinEd=!!g.sinEd;$('vpInternos').value=g.int||'';$('vpProg').value=g.prog||'';
+  $('vpProgTit').textContent=`Serviços programados para a semana seguinte (${rpDM(rpAddD(seg,7))} a ${rpDM(rpAddD(seg,13))})`;
   vpPropor();if(VP.sinEd&&g.sin)$('vpSintese').value=g.sin;else $('vpSintese').value=vpSinteseTxt();
   $('vpAssunto').value=`Relatório semanal de atividade do SMPC · semana de ${rpDM(VP.de)} a ${rpDM(VP.ate)}`;
   $('vpCorpo').value=`Exmo. Senhor Vice-Presidente,\n\nEnvio em anexo o relatório semanal de atividade do Serviço Municipal de Proteção Civil, relativo à semana de ${rpDM(VP.de)} a ${rpDM(VP.ate)}${VP.oc.length?`: ${VP.oc.length} ocorrências, com o respetivo registo fotográfico`:''}.\n\nCom os melhores cumprimentos,`;
@@ -3413,6 +3415,14 @@ function vpPdf(){
       for(let k=0;k<F.length;k+=NC){falta(alt+3);F.slice(k,k+NC).forEach((f,j)=>{const [iw,ih]=VP.dim[f.id]||[4,3];let w=fw,h=fw*ih/iw;if(h>alt){h=alt;w=alt*iw/ih}
         try{doc.addImage(VP.img[f.id],'JPEG',M+j*(fw+3)+(fw-w)/2,y+1,w,h,undefined,'FAST')}catch(e){}});y+=alt+3}
       y+=2.5;doc.setDrawColor(226,232,240).setLineWidth(.2).line(M,y-1.5,W-M,y-1.5)})}
+  // serviços programados para a semana seguinte
+  const P=$('vpProg').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(P.length){const s0=rpAddD(VP.de.slice(0,10),7),s1=rpAddD(VP.de.slice(0,10),13);sec(`Serviços programados para a semana seguinte (${rpDM(s0)} a ${rpDM(s1)})`);
+    const rx=/^([^:]{1,28}):\s*(.+)$/,Tb=P.filter(l=>rx.test(l)),Ls=P.filter(l=>!rx.test(l));
+    if(Tb.length)tab(['Dia','Serviço'],Tb.map(l=>{const m=l.match(rx);return[m[1],m[2]]}),{0:{cellWidth:32,fontStyle:'bold'}});
+    Ls.forEach(l=>par(l,true));
+    falta(10);doc.setFont('helvetica','italic').setFontSize(8.4).setTextColor(100,116,139);
+    doc.splitTextToSize(san('Programação sujeita a alterações em função da necessidade de empenhamento operacional excecional ou de necessidades pontuais.'),CW).forEach(l=>{T(l,M,y);y+=3.8});y+=2;doc.setTextColor(...INK)}
   pdfRodape(doc,{fontes:'Fontes: Ifprotec (registo de ocorrências do SMPC); registo fotográfico das equipas do SMPC. Documento interno.',contacto:true});
   return doc}
 function vpGerar(){try{const doc=vpPdf();VP.pdf=doc.output('blob');if(VP.url)URL.revokeObjectURL(VP.url);VP.url=URL.createObjectURL(VP.pdf);$('vpPdf').src=VP.url;$('vpAviso').textContent=''}catch(e){$('vpAviso').textContent='Não foi possível gerar o PDF: '+e.message}}
@@ -3436,7 +3446,7 @@ function rpImprimir(){
 function rpNomePdf(){const p=localNaive(RP.agora||new Date()).replace(/[-:T]/g,'');return`CCOM_Braga_${RP.tipo==='sem'?'Relatorio_Semanal':'Relatorio_Periodo_'+(RP.J&&RP.J.h||'')+'h'}_${p.slice(0,8)}_${p.slice(8,12)}.pdf`}
 $('btnPer').onclick=()=>rpAbrir('per');
 $('btnVp').onclick=vpAbrir;$('vpFecha').onclick=()=>$('vpOv').classList.remove('on');$('vpCarrega').onclick=()=>{VP.img={};vpCarregar()};
-$('vpSintese').oninput=()=>{VP.sinEd=true;vpGuarda()};$('vpInternos').oninput=vpGuarda;$('vpMax').onchange=()=>{VP.inc={};vpPropor();vpGuarda();vpDesenhar()};
+$('vpSintese').oninput=()=>{VP.sinEd=true;vpGuarda()};$('vpInternos').oninput=vpGuarda;$('vpProg').oninput=vpGuarda;$('vpMax').onchange=()=>{VP.inc={};vpPropor();vpGuarda();vpDesenhar()};
 $('vpPrev').onclick=vpGerar;$('vpPdfBtn').onclick=()=>{vpGerar();if(VP.pdf)descarrega(VP.url,vpNome())};
 $('vpEml').onclick=async()=>{vpGerar();if(!VP.pdf){$('vpMsg').textContent='Gere primeiro o PDF.';return}
   const eml=relEmlTexto($('vpAssunto').value,$('vpCorpo').value,await blobB64(VP.pdf),vpNome());
