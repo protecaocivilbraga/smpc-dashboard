@@ -2340,7 +2340,7 @@ function relOcLin(d){if(!d.oc)return[];
 function relAtualiza(d,o){
   const t=new Date(d.agora.getTime()+o.at*3600e3),f=new Intl.DateTimeFormat('pt-PT',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(t).replace(',','');
   return`Previsão de atualização desta informação: dentro de ${o.at} horas (até ${f.replace(' ',', às ')}), ou antes, se a situação o justificar.`}
-const REL_SECS=[['prev7','Gráfico: previsão para os próximos 7 dias'],['nivel','Caixa do nível recomendado'],['gsem','Gráfico: semáforo por blocos'],['gchuva','Gráfico: chuva por bloco'],['graj','Gráfico: rajada máxima'],['grio','Gráfico: caudal modelado'],['resumo','Mensagem-chave',1],['ccom','Informação CCOM',1],['atual','Previsão de atualização da informação'],['anepc','Estados de prontidão ANEPC / CCOSR'],['contr','Previsão dedicada contratada'],['blocos','Tabela de previsão por blocos'],['critP','Nota dos critérios (por baixo da tabela)'],['avisos','Avisos IPMA'],['freg','Mapa e freguesias a vigiar'],['oc','Ocorrências em curso',1],['oc7','Ocorrências dos últimos 7 dias e relevantes',1],['barr','Barragens do Cávado (SVARH)'],['sis','Sismos dos últimos 7 dias (mapa e quadro)'],['efeitos','Efeitos expectáveis',1],['medG','Medidas recomendadas',1],['medE','Mobilização de meios e recursos (entidades)',1],['fontes','Rodapé: linha de fontes'],['contacto','Rodapé: morada e contacto']];
+const REL_SECS=[['prev7','Gráfico: previsão para os próximos 7 dias'],['nivel','Caixa do nível recomendado'],['gsem','Gráfico: semáforo por blocos'],['gchuva','Gráfico: chuva por bloco'],['graj','Gráfico: rajada máxima'],['grio','Gráfico: caudal modelado'],['resumo','Mensagem-chave',1],['ccom','Informação CCOM',1],['atual','Previsão de atualização da informação'],['anepc','Estados de prontidão ANEPC / CCOSR'],['contr','Previsão dedicada contratada'],['blocos','Tabela de previsão por blocos'],['critP','Nota dos critérios (por baixo da tabela)'],['avisos','Avisos IPMA'],['freg','Mapa e freguesias a vigiar'],['oc','Ocorrências em curso',1],['oc7','Ocorrências dos últimos 7 dias e relevantes',1],['oc7s','Ocorrências do SMPC nos últimos 7 dias (por dia e tipologia)'],['barr','Barragens do Cávado (SVARH)'],['sis','Sismos dos últimos 7 dias (mapa e quadro)'],['efeitos','Efeitos expectáveis',1],['medG','Medidas recomendadas',1],['medE','Mobilização de meios e recursos (entidades)',1],['fontes','Rodapé: linha de fontes'],['contacto','Rodapé: morada e contacto']];
 const REL_LST={sel:{},ex:new Set(),ed:{}};
 try{const j=JSON.parse(localStorage.getItem('smpc_rel_sel')||'null');if(j){REL_LST.sel=j.sel||{};REL_LST.ex=new Set(j.ex||[])}}catch(e){}
 const sx=(o,k)=>!o.s||o.s[k]!==false;
@@ -2447,6 +2447,8 @@ function pgGrafHoras(r){const lim=r.st===6?[CFG.LIM.vigChuva,CFG.LIM.aleChuva]:n
   fonte:r.cons?`Concelho de Braga, blocos de 6 h: chuva e rajada do consenso (mediana) de ${CFG.MODELOS.length} modelos de ensemble, tal como no texto; símbolo e temperatura do modelo horário de alta resolução (Open-Meteo)`
     :`Concelho de Braga, modelo horário de alta resolução (Open-Meteo, melhor modelo disponível), em passos de ${r.st} h`,
   nota:pgNotaComum()+(lim?`; barra amarela a partir de ${lim[0]} mm e laranja a partir de ${lim[1]} mm em 6 h`:'')+(r.cons?'; confiança = concordância entre os modelos na chuva do bloco.':'. O nível e o texto do relatório usam o consenso dos 6 modelos, por isso os valores podem diferir um pouco.')}}
+function entChaveG(z){const u=z.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\b(DE|DO|DA)\s+BRAGA\b|\bBRAGA\b/g,'').replace(/[.\s]+/g,' ').trim();
+          return /SAPADOR|^BS\b|^BSB$/.test(u)?'BS':/VOLUNT|^BV\b|^BVB$/.test(u)?'BV':/PROTEC.*CIVIL|^SMPC\b/.test(u)?'SMPC':/POLICIA DE SEGURANCA|^PSP\b/.test(u)?'PSP':/GUARDA NACIONAL|^GNR\b/.test(u)?'GNR':/CRUZ VERMELHA|^CVP\b/.test(u)?'CVP':u};
 /* Quadro das barragens do Cávado (SVARH) para os PDF; devolve o y final */
 function barrNivel(x){return x.cor==='RED'||(x.alertaVermelhoEfl!=null&&x.efl!=null&&x.efl>=x.alertaVermelhoEfl)?2:x.cor==='YELLOW'||x.cor==='ORANGE'||(x.alertaAmareloEfl!=null&&x.efl!=null&&x.efl>=x.alertaAmareloEfl)?1:0}
 function barrResumoTxt(){const E=(BARR.d&&BARR.d.estacoes)||[],f=(v,d=0)=>v==null?'—':v.toLocaleString('pt-PT',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -2558,8 +2560,7 @@ function relPdf(d,o){
         // resumo em quadro: total, tipologia predominante, meios e entidades
         const D=REL7.dados,tp=rpConta(D,x=>(x.natureza||'Outras').trim()||'Outras'),mt=D.map(ocMeios).filter(v=>v!=null),et=D.map(ocEnts).filter(v=>v!=null);
         // a mesma entidade pode vir escrita de formas diferentes (BS / BS Braga / Bombeiros Sapadores de Braga): conta uma vez
-        const entChave=z=>{const u=z.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\b(DE|DO|DA)\s+BRAGA\b|\bBRAGA\b/g,'').replace(/[.\s]+/g,' ').trim();
-          return /SAPADOR|^BS\b|^BSB$/.test(u)?'BS':/VOLUNT|^BV\b|^BVB$/.test(u)?'BV':/PROTEC.*CIVIL|^SMPC\b/.test(u)?'SMPC':/POLICIA DE SEGURANCA|^PSP\b/.test(u)?'PSP':/GUARDA NACIONAL|^GNR\b/.test(u)?'GNR':/CRUZ VERMELHA|^CVP\b/.test(u)?'CVP':u};
+        const entChave=entChaveG;
         const nomesM=new Map();D.forEach(x=>String(x.listaEntidades||x.entidadeNome||'').split(/[,;]/).map(z=>z.trim()).filter(Boolean).forEach(z=>{const k=entChave(z),v=nomesM.get(k);if(!v||z.length>v.length)nomesM.set(k,z)}));const nomes=new Set(nomesM.values());
         const tot=String(REL7.tot||D.length);
         const pred=tp.length?`${tp[0][0]} (${tp[0][1]})${tp[1]&&tp[1][1]===tp[0][1]?`; ${tp[1][0]} (${tp[1][1]})`:''}`:'-';
@@ -2577,6 +2578,22 @@ function relPdf(d,o){
             return[{content:san(rpDiaNome({dia:dd},1)),rowSpan:n,styles:{halign:'center',valign:'middle',fontStyle:'bold',fillColor:[241,245,249]}},...r]}),
           columnStyles:{0:{cellWidth:20},1:{cellWidth:12,halign:'center'},2:{cellWidth:CW*.3},3:{cellWidth:CW*.3}}});
         y=doc.lastAutoTable.finalY+4}}}
+  // ocorrências do SMPC: por dia e tipologia, com o número de ocorrências e de meios
+  if(sx(o,'oc7s')&&REL7.dados){const D=REL7.dados.filter(x=>entChaveG(String(x.entidadeNome||''))==='SMPC');
+    falta(30);sec('Ocorrências do SMPC nos últimos 7 dias');
+    if(!D.length)par('Sem ocorrências registadas pelo SMPC no Ifprotec nos últimos 7 dias.',false);
+    else{const G={};D.forEach(x=>{const d=String(x.data).slice(0,10),t=(x.natureza||'Sem natureza').trim(),k=d+'|'+t;(G[k]=G[k]||{d,t,n:0,m:0,sm:0}).n++;const m=ocMeios(x);if(m!=null)G[k].m+=m;else G[k].sm++});
+      const L=Object.values(G).sort((a,b)=>a.d.localeCompare(b.d)||b.n-a.n||a.t.localeCompare(b.t,'pt'));
+      const tm=D.map(ocMeios).filter(v=>v!=null).reduce((a,b)=>a+b,0),dias=new Set(L.map(g=>g.d)).size;
+      par(`${D.length} ocorrência${D.length>1?'s':''} do SMPC em ${dias} dia${dias>1?'s':''}, com ${tm} meio${tm===1?'':'s'} empenhado${tm===1?'':'s'} no total.`,false);
+      doc.autoTable({startY:y,margin:{left:M,right:M},theme:'grid',styles:{font:'helvetica',fontSize:8.2,cellPadding:1.2,textColor:[30,41,59],lineColor:[203,213,225],lineWidth:.2,valign:'middle'},headStyles:{fillColor:AZ,textColor:255},
+        head:[['Dia','Tipologia','N.º de ocorrências','Meios'].map(san)],
+        body:L.map((g,i)=>{const r=[g.t,String(g.n),String(g.m)+(g.sm?` (+${g.sm} s/ registo)`:'')].map(c=>san(c));if(i&&L[i-1].d===g.d)return r;
+          const n=L.filter(z=>z.d===g.d).length,tot=L.filter(z=>z.d===g.d).reduce((a,z)=>a+z.n,0);
+          return[{content:san(rpDiaNome({dia:g.d},1)+`\n${tot} ocorr.`),rowSpan:n,styles:{halign:'center',valign:'middle',fontStyle:'bold',fillColor:[241,245,249]}},...r]}),
+        foot:[[san('Total'),'',String(D.length),String(tm)]],footStyles:{fillColor:[226,232,240],textColor:[30,41,59],fontStyle:'bold'},
+        columnStyles:{0:{cellWidth:26},2:{cellWidth:30,halign:'center'},3:{cellWidth:30,halign:'center'}}});
+      y=doc.lastAutoTable.finalY+4}}
   if(sx(o,'efeitos')){const l=ft(o,'efeitos',relEfeitos(d,n));if(l.length){sec('Efeitos expectáveis');l.forEach(m=>par(m,true))}}
   if(sx(o,'medG')){const l=ft(o,'medG',relMedGerais(n));if(l.length){sec('Medidas recomendadas');l.forEach(m=>par(m,true))}}
   if(sx(o,'medE')){const l=ft(o,'medE',relMedEnt(n));if(l.length){sec('Mobilização de meios e recursos (entidades)');l.forEach(m=>par(m,true))}}
