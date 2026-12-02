@@ -2340,7 +2340,7 @@ function relOcLin(d){if(!d.oc)return[];
 function relAtualiza(d,o){
   const t=new Date(d.agora.getTime()+o.at*3600e3),f=new Intl.DateTimeFormat('pt-PT',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(t).replace(',','');
   return`Previsão de atualização desta informação: dentro de ${o.at} horas (até ${f.replace(' ',', às ')}), ou antes, se a situação o justificar.`}
-const REL_SECS=[['prev7','Gráfico: previsão para os próximos 7 dias'],['nivel','Caixa do nível recomendado'],['gsem','Gráfico: semáforo por blocos'],['gchuva','Gráfico: chuva por bloco'],['graj','Gráfico: rajada máxima'],['grio','Gráfico: caudal modelado'],['resumo','Mensagem-chave',1],['ccom','Informação CCOM',1],['atual','Previsão de atualização da informação'],['anepc','Estados de prontidão ANEPC / CCOSR'],['contr','Previsão dedicada contratada'],['blocos','Tabela de previsão por blocos'],['critP','Nota dos critérios (por baixo da tabela)'],['avisos','Avisos IPMA'],['freg','Mapa e freguesias a vigiar'],['oc','Ocorrências em curso',1],['oc7','Ocorrências dos últimos 7 dias e relevantes',1],['sis','Sismos dos últimos 7 dias (mapa e quadro)'],['efeitos','Efeitos expectáveis',1],['medG','Medidas recomendadas',1],['medE','Mobilização de meios e recursos (entidades)',1],['fontes','Rodapé: linha de fontes'],['contacto','Rodapé: morada e contacto']];
+const REL_SECS=[['prev7','Gráfico: previsão para os próximos 7 dias'],['nivel','Caixa do nível recomendado'],['gsem','Gráfico: semáforo por blocos'],['gchuva','Gráfico: chuva por bloco'],['graj','Gráfico: rajada máxima'],['grio','Gráfico: caudal modelado'],['resumo','Mensagem-chave',1],['ccom','Informação CCOM',1],['atual','Previsão de atualização da informação'],['anepc','Estados de prontidão ANEPC / CCOSR'],['contr','Previsão dedicada contratada'],['blocos','Tabela de previsão por blocos'],['critP','Nota dos critérios (por baixo da tabela)'],['avisos','Avisos IPMA'],['freg','Mapa e freguesias a vigiar'],['oc','Ocorrências em curso',1],['oc7','Ocorrências dos últimos 7 dias e relevantes',1],['barr','Barragens do Cávado (SVARH)'],['sis','Sismos dos últimos 7 dias (mapa e quadro)'],['efeitos','Efeitos expectáveis',1],['medG','Medidas recomendadas',1],['medE','Mobilização de meios e recursos (entidades)',1],['fontes','Rodapé: linha de fontes'],['contacto','Rodapé: morada e contacto']];
 const REL_LST={sel:{},ex:new Set(),ed:{}};
 try{const j=JSON.parse(localStorage.getItem('smpc_rel_sel')||'null');if(j){REL_LST.sel=j.sel||{};REL_LST.ex=new Set(j.ex||[])}}catch(e){}
 const sx=(o,k)=>!o.s||o.s[k]!==false;
@@ -2447,6 +2447,22 @@ function pgGrafHoras(r){const lim=r.st===6?[CFG.LIM.vigChuva,CFG.LIM.aleChuva]:n
   fonte:r.cons?`Concelho de Braga, blocos de 6 h: chuva e rajada do consenso (mediana) de ${CFG.MODELOS.length} modelos de ensemble, tal como no texto; símbolo e temperatura do modelo horário de alta resolução (Open-Meteo)`
     :`Concelho de Braga, modelo horário de alta resolução (Open-Meteo, melhor modelo disponível), em passos de ${r.st} h`,
   nota:pgNotaComum()+(lim?`; barra amarela a partir de ${lim[0]} mm e laranja a partir de ${lim[1]} mm em 6 h`:'')+(r.cons?'; confiança = concordância entre os modelos na chuva do bloco.':'. O nível e o texto do relatório usam o consenso dos 6 modelos, por isso os valores podem diferir um pouco.')}}
+/* Quadro das barragens do Cávado (SVARH) para os PDF; devolve o y final */
+function barrNivel(x){return x.cor==='RED'||(x.alertaVermelhoEfl!=null&&x.efl!=null&&x.efl>=x.alertaVermelhoEfl)?2:x.cor==='YELLOW'||x.cor==='ORANGE'||(x.alertaAmareloEfl!=null&&x.efl!=null&&x.efl>=x.alertaAmareloEfl)?1:0}
+function barrResumoTxt(){const E=(BARR.d&&BARR.d.estacoes)||[],f=(v,d=0)=>v==null?'—':v.toLocaleString('pt-PT',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const ult=E.reduce((m,x)=>x.ts&&x.ts>m?x.ts:m,0),lt=ult?localNaive(new Date(ult)):'',can=E.find(x=>/Cani/.test(x.nome)),al=E.filter(x=>barrNivel(x));
+  const cmax=can?(can.serie||[]).reduce((m,v)=>v.efl!=null&&v.efl>m?v.efl:m,-1):-1;
+  return (lt?`Leitura de ${rpDM(lt)} às ${lt.slice(11,16)}. `:'')+(can&&can.efl!=null?`A Caniçada, a última barragem antes de Braga, está a largar ${f(can.efl)} m3/s${cmax>=0?` (máximo nas últimas 48 h: ${f(cmax)} m3/s)`:''}${can.alertaAmareloEfl?`; o alerta amarelo do SVARH é a partir de ${f(can.alertaAmareloEfl)} m3/s`:''}. `:'')+
+    (al.length?`Em alerta no SVARH: ${al.map(x=>x.nome).join(', ')}.`:'Nenhuma barragem em alerta no SVARH.')}
+function pdfBarr(doc,x,y,w,curto,AZ){
+  const E=(BARR.d&&BARR.d.estacoes)||[],f=(v,d=1)=>v==null?'-':v.toLocaleString('pt-PT',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const mx=(S,k)=>{const v=(S||[]).map(z=>z[k]).filter(z=>z!=null);return v.length?Math.max(...v):null};
+  doc.autoTable({startY:y,margin:{left:x,right:210-x-w},theme:'grid',styles:{font:'helvetica',fontSize:curto?7:8,cellPadding:curto?.5:1.2,textColor:[30,41,59],lineColor:[203,213,225],lineWidth:.2,valign:'middle',halign:'right'},headStyles:{fillColor:AZ,textColor:255,halign:'center'},
+    head:[['Barragem','Volume','Cota (m)','Afluente (m3/s)','Efluente (m3/s)','Efluente máx. 48 h','Estado SVARH'].map(san)],
+    body:E.map(z=>{const n=barrNivel(z);return[z.nome+(z.concelho&&!curto?' ('+z.concelho+')':''),f(z.vol)+' %'+(z.tendencia==='UP'?(curto?' sobe':' (a subir)'):z.tendencia==='DOWN'?(curto?' desce':' (a descer)'):''),f(z.cota,2),f(z.afl),f(z.efl),f(mx(z.serie,'efl')),n===2?'Vermelho':n===1?'Amarelo':'Normal'].map(c=>san(c))}),
+    columnStyles:{0:{halign:'left',cellWidth:w*(curto?.2:.25)},6:{halign:'center'}},
+    didParseCell:h=>{if(h.section!=='body'||h.column.index!==6)return;const n=barrNivel(E[h.row.index]);if(n){h.cell.styles.fillColor=n===2?[254,202,202]:[254,240,138];h.cell.styles.fontStyle='bold'}}});
+  return doc.lastAutoTable.finalY}
 /* Mapa vetorial dos sismos para o PDF: concelho, anéis de 25/50/100 km, costa e fronteira aproximadas, localidades de referência */
 const SIS_COSTA=[[40.64,-8.75],[40.95,-8.66],[41.15,-8.68],[41.35,-8.75],[41.53,-8.79],[41.69,-8.85],[41.87,-8.87],[41.99,-8.89],[42.12,-8.84],[42.20,-8.80],[42.25,-8.87],[42.33,-8.85],[42.40,-8.90],[42.48,-8.95]];
 const SIS_FRONT=[[41.87,-8.87],[41.95,-8.75],[42.04,-8.63],[42.07,-8.40],[42.12,-8.24],[42.05,-8.12],[41.90,-8.08],[41.81,-8.00],[41.85,-7.85],[41.88,-7.60],[41.93,-7.43],[41.87,-7.20],[41.97,-7.00]];
@@ -2514,6 +2530,8 @@ function relPdf(d,o){
     const h=relMapa(doc,d,M,y,CW,150,falta);y+=h+1;
     par('Nível de risco por freguesia: combina a precipitação prevista, a suscetibilidade da freguesia e o histórico de inundações registado no Ifprotec (2021-2026). Indicador relativo; não substitui a cartografia oficial de risco.')}
   if(sx(o,'oc')&&d.oc){const l=ft(o,'oc',relOcLin(d));if(l.length){sec('Ocorrências em curso (Ifprotec)');l.forEach((t,i)=>par(t,i>0))}}
+  if(sx(o,'barr')&&BARR.d&&(BARR.d.estacoes||[]).length){falta(60);sec('Barragens do Cávado (SVARH, APA)');par(barrResumoTxt(),false);y=pdfBarr(doc,M,y+1,CW,false,AZ)+2;
+    doc.setFont('helvetica','normal').setFontSize(6.8).setTextColor(100,116,139);T(san('Efluente = caudal que sai da barragem para jusante (turbinado e descarregado). Barragens de montante para jusante. Fonte: SVARH (APA).'),M,y+2);y+=6;doc.setTextColor(30,41,59)}
   if(sx(o,'sis')&&SIS.dados){const D=sis7().slice().reverse();if(D.length)falta(130);sec(`Sismos dos últimos 7 dias (até ${CFG.SIS.raio} km de Braga)`);
     if(!D.length)par(`Sem sismos registados pelo IPMA nos últimos 7 dias até ${CFG.SIS.raio} km de Braga.`,false);
     else{const mx=D.reduce((m,x)=>x.mag!=null&&x.mag>m?x.mag:m,-9),sen=D.filter(x=>x.sentido).length;
@@ -2690,6 +2708,7 @@ function abrirRelatorio(){
   relSecsInit();$('relOv').classList.add('on');relRefrescar(false);
   pgDias(7).then(D=>{if(D&&$('relOv').classList.contains('on'))relRefrescar(true)});
   sisCarregar().then(()=>{if(SIS.dados&&$('relOv').classList.contains('on'))relRefrescar(true)});
+  if(temAcesso('previsao')&&(!BARR.d||Date.now()-BARR.lido>10*60e3))barrCarregar().then(()=>{if(BARR.d&&$('relOv').classList.contains('on'))relRefrescar(true)});
   if(temAcesso('ifprotec'))h7Carregar(REL7,true).then(()=>{if(REL7.dados&&$('relOv').classList.contains('on'))relRefrescar(true)})}
 function nomePdf(){const a=REL.d?REL.d.agora:new Date();const p=localNaive(a).replace(/[-:T]/g,'');return`Apoio_Decisao_Meteo_Braga_${p.slice(0,8)}_${p.slice(8,12)}.pdf`}
 function blobB64(b){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(b)})}
@@ -3031,7 +3050,7 @@ $('relCcomPer').oninput=()=>relRefrescar(true);$('relAtual').onchange=()=>relRef
 const RP={crit:'',tipo:'sem',H:null,L:[],prevD:null,ger:{},txt:{},on:{},pdf:null,url:null,t:null,emailEd:false,avisos:[],num:null};
 const RP_SECS={
   sem:[['prevG','Gráfico: previsão para os próximos 7 dias',0],['sintese','Síntese',3],['hist','Histórico da semana: total e tipologias ("Tipologia: n")',7],['sig','Ocorrências significativas (uma por linha)',5],['freg','Freguesias afetadas ("Freguesia: n")',6],['pront','Estados de prontidão em vigor (briefing CCOS Cávado)',2],['prevTab','Previsão: quadro diário (gerado pelo painel)',0],['prev','Previsão: comentário',5],['avisos','Avisos IPMA',3],['nota','Informação adicional',2]],
-  per:[['prevG','Gráfico: previsão para o período',0],['prev','Previsão meteorológica',5],['sig','Ocorrências significativas no período',4],['freg','Ocorrências por freguesia ("Freguesia: n")',6],['tip','Ocorrências por tipologia ("Tipologia: n")',6],['nota','Informação adicional',2]]};
+  per:[['prevG','Gráfico: previsão para o período',0],['barr','Barragens do Cávado (SVARH)',0],['prev','Previsão meteorológica',5],['sig','Ocorrências significativas no período',4],['freg','Ocorrências por freguesia ("Freguesia: n")',6],['tip','Ocorrências por tipologia ("Tipologia: n")',6],['nota','Informação adicional',2]]};
 const RP_PAR=/^(.+?):\s*(\d+)\s*$/;
 function rpNum(x){return typeof x==='number'&&isFinite(x)?x:Array.isArray(x)?x.length:(x!=null&&x!==''&&!isNaN(+x)?+x:null)}
 const rpAddD=(dia,n)=>{const d=new Date(dia+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
@@ -3164,7 +3183,7 @@ async function rpGerar(){
   if(RP.tipo==='sem'&&!$('rpPrevAte').value){st.textContent='Indique até que dia vai a previsão.';return}
   st.textContent='A ler o histórico e a previsão…';$('rpGera').disabled=true;
   try{
-    const [H,P]=await Promise.all([rpHistGet(J.de,J.ate,true),RP.tipo==='sem'?rpPrevDiaria($('rpPrevAte').value):Promise.resolve(null),RP.tipo==='sem'?pgDias(7):Promise.resolve(null)]);
+    const [H,P]=await Promise.all([rpHistGet(J.de,J.ate,true),RP.tipo==='sem'?rpPrevDiaria($('rpPrevAte').value):Promise.resolve(null),RP.tipo==='sem'?pgDias(7):Promise.resolve(null),temAcesso('previsao')&&(!BARR.d||Date.now()-BARR.lido>10*60e3)?barrCarregar():Promise.resolve(null)]);
     RP.num=null;RP.H=H.erro?null:H;RP.erroH=H.erro||'';RP.prevD=P;
     const r=rpJuntar(RP.H,J.de,J.ate);RP.L=r.L;RP.J=J;RP.agora=new Date();
     RP.txt=rpTextos(J.de,J.ate,r.extra);RP.ger=Object.assign({},RP.txt);
@@ -3178,7 +3197,7 @@ function rpRefrescar(manterEmail){
     if(!RP.J)return;const o=rpOpc(RP.num),av=$('rpAviso');
     $('rpAssunto').value=rpAssunto(o);if(!RP.emailEd||!manterEmail)$('rpCorpo').value=rpEmail(o);
     rpNumMostrar();
-    try{const doc=rpPdf(o),np=doc.getNumberOfPages();RP.pdf=doc.output('blob');if(RP.url)URL.revokeObjectURL(RP.url);RP.url=URL.createObjectURL(RP.pdf);$('rpPdf').src=RP.url;$('rpAbrir').href=RP.url;
+    try{const doc=rpPdfUma(o),np=doc.getNumberOfPages();RP.pdf=doc.output('blob');if(RP.url)URL.revokeObjectURL(RP.url);RP.url=URL.createObjectURL(RP.pdf);$('rpPdf').src=RP.url;$('rpAbrir').href=RP.url;
       av.textContent=[...RP.avisos,RP.tipo==='per'&&np>1?`O relatório tem ${np} páginas: encurte o texto ou desmarque secções para caber numa página.`:''].filter(Boolean).join(' ')}
     catch(e){RP.pdf=null;av.textContent='Não foi possível gerar o PDF: '+e.message}},400)}
 function rpAbrir(tipo){
@@ -3212,21 +3231,25 @@ function rpEmail(o){
 function rpPdf(o){
   const Jp=window.jspdf;if(!Jp||!Jp.jsPDF)throw new Error('biblioteca PDF indisponível (sem rede?)');
   const doc=new Jp.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,CW=W-2*M,AZ=[18,53,91],INK=[30,41,59],curto=o.tipo==='per';
-  const FS=curto?8.8:9.5,LH=curto?4.1:4.6,LIM=278;let y;
+  // cmp: grau de compactação (0 a 5) usado pelo relatório de período para caber numa página (ver rpPdfUma)
+  const cmp=curto?(o.cmp||0):0,FS=curto?(cmp>=2?8:8.8):9.5,LH=curto?(cmp>=2?3.6:4.1):4.6,LIM=278;let y;
   const T=(t,x,yy,op)=>doc.text(san(t),x,yy,op);
   const falta=h=>{if(y+h>LIM){doc.addPage();y=16}};
   const sec=t=>{falta(12);y+=curto?1:2;doc.setFont('helvetica','bold').setFontSize(curto?10:11).setTextColor(...AZ);T(t,M,y);doc.setDrawColor(...AZ).setLineWidth(.3).line(M,y+1.5,W-M,y+1.5);y+=curto?5:6;doc.setTextColor(...INK)};
   const par=(t,bul,bold)=>{doc.setFont('helvetica',bold?'bold':'normal').setFontSize(FS);const ls=doc.splitTextToSize(san((bul?'- ':'')+t),CW);falta(ls.length*LH+1);ls.forEach((l,i)=>{T((bul&&i>0?'  ':'')+l,M,y);y+=LH});y+=.6};
   const on=k=>o.on[k]!==false,tx=k=>(o.txt[k]||'').trim(),lin=k=>tx(k).split('\n').map(x=>x.trim()).filter(Boolean);
-  const tab=(head,body,x,w,opt)=>{doc.autoTable(Object.assign({startY:y,margin:{left:x,right:W-x-w},tableWidth:w,theme:'grid',styles:{font:'helvetica',fontSize:curto?7.8:8.2,cellPadding:curto?1:1.3,textColor:INK,lineColor:[203,213,225],lineWidth:.2},headStyles:{fillColor:AZ,textColor:255},head:[head.map(san)],body:body.map(r=>r.map(c=>san(c)))},opt||{}));return doc.lastAutoTable.finalY+(curto?3.5:4.5)};
+  const tab=(head,body,x,w,opt)=>{doc.autoTable(Object.assign({startY:y,margin:{left:x,right:W-x-w},tableWidth:w,theme:'grid',styles:{font:'helvetica',fontSize:curto?(cmp>=2?7.2:7.8):8.2,cellPadding:curto?(cmp>=1?.5:1):1.3,textColor:INK,lineColor:[203,213,225],lineWidth:.2},headStyles:{fillColor:AZ,textColor:255},head:[head.map(san)],body:body.map(r=>r.map(c=>san(c)))},opt||{}));return doc.lastAutoTable.finalY+(curto?3.5:4.5)};
   // linhas "Texto: n" em quadro; as outras linhas em parágrafo
   const pares=k=>{const P=[],R=[];lin(k).forEach(l=>{const m=l.match(RP_PAR);if(m)P.push([m[1],m[2]]);else R.push(l)});return{P,R}};
-  const quadroPares=(k,cab,x,w)=>{const{P,R}=pares(k),col=w<CW;if(!col)R.forEach(l=>par(l,false,/^Total/.test(l)));const B=col?P.concat(R.map(l=>[l,''])):P;
+  const quadroPares=(k,cab,x,w)=>{let{P,R}=pares(k);const col=w<CW;const mx=cmp>=5?3:cmp>=4?4:cmp>=3?5:cmp>=1?8:0;
+    if(mx&&P.length>mx+1){const resto=P.slice(mx).reduce((a,q)=>a+(+q[1]||0),0),n=P.length-mx;P=P.slice(0,mx).concat([[`Outras ${n} (${cab==='Freguesia'?'freguesias':'tipologias'})`,String(resto)]])}
+    if(cmp>=3)R=R.filter(l=>/^Total/.test(l));if(!col)R.forEach(l=>par(l,false,/^Total/.test(l)));const B=col?P.concat(R.map(l=>[l,''])):P;
     if(B.length){falta(10);return tab([cab,'N.º'],B,x,w,{columnStyles:{1:{halign:'right',cellWidth:14}},didParseCell:h=>{if(h.section==='body'&&h.row.index>=P.length)h.cell.styles.fontStyle='italic'}})}return y};
   y=pdfCabecalho(doc,{agora:o.agora,num:o.num,serie:o.serie,linha:o.tipo==='sem'?`Relatório semanal · Histórico ${rpDM(o.J.de)} a ${rpDM(o.J.ate)} · Previsão até ${rpDM($('rpPrevAte').value)}`:`Relatório de período · Últimas ${o.h} h e previsão das próximas ${o.h} h`});
   if(curto)y-=3;
   if(on('prevG')){const G=o.tipo==='per'?(()=>{const r=pgHoras(o.h);return r&&r.cols.length?pgGrafHoras(r):null})():(PG.dias&&PG.dias.length?pgGrafDias(PG.dias):null);
     if(G){sec(o.tipo==='per'?`Previsão para as próximas ${o.h} h`:'Previsão para os próximos 7 dias');y+=pdfPrevGraf(doc,G,M,y-1,CW,curto)}}
+  if(o.tipo==='per'&&on('barr')&&BARR.d&&(BARR.d.estacoes||[]).length){sec('Barragens do Cávado (SVARH, APA)');if(cmp<3){doc.setFont('helvetica','normal').setFontSize(8).setTextColor(...INK);const ls=doc.splitTextToSize(san(barrResumoTxt()),CW);ls.forEach(l=>{T(l,M,y);y+=3.6})}y=pdfBarr(doc,M,y,CW,true,AZ)+3}
   if(o.tipo==='sem'){
     if(on('sintese')&&tx('sintese')){sec('Síntese');lin('sintese').forEach(l=>par(l))}
     if(on('hist')&&tx('hist')){sec(`Histórico da semana anterior (${rpDH(o.J.de)} a ${rpDH(o.J.ate)})`);y=quadroPares('hist','Tipologia',M,CW)}
@@ -3247,8 +3270,11 @@ function rpPdf(o){
     if(on('avisos')&&tx('avisos')){y+=1;doc.setFont('helvetica','bold').setFontSize(FS);falta(6);T('Avisos IPMA',M,y);y+=LH;lin('avisos').forEach(l=>par(l,true))}
     if(on('nota')&&tx('nota')){sec('Informação adicional');lin('nota').forEach(l=>par(l))}
   }else{
-    if(on('prev')&&tx('prev')){sec(`Previsão meteorológica: próximas ${o.h} h`);lin('prev').forEach((l,i)=>par(l,i>0,i===0))}
-    if(on('sig')&&tx('sig')){sec(`Ocorrências significativas: ${rpDH(o.J.de)} a ${rpDH(o.J.ate)}`);lin('sig').forEach(l=>par(l,/ · /.test(l)))}
+    if(on('prev')&&tx('prev')){sec(`Previsão meteorológica: próximas ${o.h} h`);let L=lin('prev');
+      // a compactar: ficam só os blocos acima de Monitorização (o gráfico já mostra todos)
+      if(cmp>=2){const rest=L.slice(1).filter(l=>/Monitoriza[cç][aã]o\s*$/.test(l)).length;L=[L[0]].concat(L.slice(1).filter(l=>!/Monitoriza[cç][aã]o\s*$/.test(l)));if(rest)L.push(`Restantes ${rest} blocos de 6 h em Monitorização (ver gráfico).`)}
+      L.forEach((l,i)=>par(l,i>0,i===0))}
+    if(on('sig')&&tx('sig')){sec(`Ocorrências significativas: ${rpDH(o.J.de)} a ${rpDH(o.J.ate)}`);const L=lin('sig'),mx=cmp>=5?3:cmp>=4?5:cmp>=3?8:99;L.slice(0,mx).forEach(l=>par(l,/ · /.test(l)));if(L.length>mx)par(`… e mais ${L.length-mx} (lista completa no relatório semanal ou no painel).`,false)}
     const F=on('freg')&&tx('freg'),Tp=on('tip')&&tx('tip');
     if(F||Tp){sec('Ocorrências no período: por freguesia e por tipologia');const y0=y,w=(F&&Tp)?CW/2-2:CW;let a=y,b=y;
       if(F){a=quadroPares('freg','Freguesia',M,w)}
@@ -3259,6 +3285,9 @@ function rpPdf(o){
   pdfRodape(doc,{num:o.num,fontes:'Fontes: Ifprotec (registo de ocorrências do SMPC e bombeiros); Open-Meteo (ensembles ECMWF, GFS, ICON-EPS, UKMO, GEM; CC BY 4.0); IPMA (avisos)'+(o.tipo==='sem'?'; briefing CCOS Cávado.':'.'),contacto:true});
   return doc}
 
+/* O relatório de período cabe sempre numa página: se passar, volta a gerar mais compacto
+   (quadros com menos linhas e "Outras", letra um pouco menor, lista de significativas encurtada). */
+function rpPdfUma(o){if(o.tipo!=='per')return rpPdf(o);let d;for(let c=0;c<=5;c++){d=rpPdf(Object.assign({},o,{cmp:c}));if(d.getNumberOfPages()===1){RP.cmp=c;return d}}RP.cmp=6;return d}
 /* ---- numeração, impressão e envio (como o relatório de apoio à decisão) ---- */
 function rpSerie(){return CFG.SERIE[RP.tipo]||'CCOM'}
 function rpNumMostrar(){const a=+localNaive(RP.agora||new Date()).slice(0,4),sr=rpSerie(),j=numLer(a,sr),i=$('rpNumProx');
@@ -3268,7 +3297,7 @@ function rpImprimir(){
   if(!RP.J){$('rpMsg').textContent='Gere primeiro o relatório.';return}
   const a=+localNaive(RP.agora).slice(0,4),sr=rpSerie(),j=numLer(a,sr),n=Math.max(1,Math.floor(+$('rpNumProx').value)||j.prox);
   const num=String(n).padStart(3,'0')+'/'+sr+'/'+a;let doc;
-  try{doc=rpPdf(rpOpc(num))}catch(e){$('rpMsg').textContent='Não foi possível gerar o PDF: '+e.message;return}
+  try{doc=rpPdfUma(rpOpc(num))}catch(e){$('rpMsg').textContent='Não foi possível gerar o PDF: '+e.message;return}
   j.prox=n+1;j.log=(j.log||[]).concat([{ano:a,n:String(n).padStart(3,'0'),quando:localNaive(new Date()).replace('T',' ').slice(0,16),tipo:RP.tipo}]).slice(-60);numGrava(j,sr);
   RP.num=num;RP.pdf=doc.output('blob');if(RP.url)URL.revokeObjectURL(RP.url);RP.url=URL.createObjectURL(RP.pdf);$('rpPdf').src=RP.url;$('rpAbrir').href=RP.url;
   const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';f.src=RP.url;
