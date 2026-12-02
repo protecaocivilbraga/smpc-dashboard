@@ -2243,13 +2243,20 @@ function relCcomRaw(d,o){
   const L=[];
   L.push(o.ccom==='ativo'?'O Centro de Coordenação Operacional Municipal (CCOM) está ativado'+(o.per?': '+o.per:'')+'.':'O CCOM não está ativado. Mantém-se a monitorização e a avaliação da situação.');
   if(o.nota)L.push(o.nota);return L}
+function relOc7Lin(){const D=IFP7.dados;if(!D)return[];
+  const temEnt=D.some(o=>ocEnts(o)!=null),rel=D.filter(o=>ocRelev(o,temEnt)).sort((a,b)=>String(a.data).localeCompare(String(b.data))),porDia={};
+  D.forEach(o=>{const k=String(o.data).slice(0,10);porDia[k]=(porDia[k]||0)+1});
+  const regra=temEnt?`mais de ${CFG.SIG.meios} meios e mais de ${CFG.SIG.entidades} entidade${CFG.SIG.entidades>1?'s':''}`:`mais de ${CFG.SIG.meios} meios (o Ifprotec não indica o n.º de entidades)`;
+  const L=[`${D.length} ocorrências com detalhe desde ${rpDH(IFP7.de)}${IFP7.total&&IFP7.total>D.length?` (${IFP7.total} no total)`:''}${IFP7.erro?' (histórico indisponível: só as últimas 24 h)':''}. Por dia: ${Object.keys(porDia).sort().map(k=>`${rpDM(k)} ${porDia[k]}`).join('; ')}.`,
+    rel.length?`Relevantes (${regra}): ${rel.length}.`:`Sem ocorrências relevantes (${regra}).`];
+  rel.forEach(o=>L.push('- '+rpLinhaSig(o)));return L}
 function relOcLin(d){if(!d.oc)return[];
   if(!d.oc.total)return['Sem ocorrências significativas em curso no momento da emissão.'];
   const L=[`${d.oc.total} ocorrência(s) em curso no momento da emissão.`];if(d.oc.por.length)L.push(d.oc.por.map(([k,v])=>`${k} (${v})`).join('; ')+'.');return L}
 function relAtualiza(d,o){
   const t=new Date(d.agora.getTime()+o.at*3600e3),f=new Intl.DateTimeFormat('pt-PT',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(t).replace(',','');
   return`Previsão de atualização desta informação: dentro de ${o.at} horas (até ${f.replace(' ',', às ')}), ou antes, se a situação o justificar.`}
-const REL_SECS=[['prev7','Gráfico: previsão para os próximos 7 dias'],['nivel','Caixa do nível recomendado'],['gsem','Gráfico: semáforo por blocos'],['gchuva','Gráfico: chuva por bloco'],['graj','Gráfico: rajada máxima'],['grio','Gráfico: caudal modelado'],['resumo','Mensagem-chave',1],['ccom','Informação CCOM',1],['atual','Previsão de atualização da informação'],['anepc','Estados de prontidão ANEPC / CCOSR'],['contr','Previsão dedicada contratada'],['blocos','Tabela de previsão por blocos'],['critP','Nota dos critérios (por baixo da tabela)'],['avisos','Avisos IPMA'],['freg','Mapa e freguesias a vigiar'],['oc','Ocorrências em curso',1],['efeitos','Efeitos expectáveis',1],['medG','Medidas recomendadas',1],['medE','Mobilização de meios e recursos (entidades)',1],['fontes','Rodapé: linha de fontes'],['contacto','Rodapé: morada e contacto']];
+const REL_SECS=[['prev7','Gráfico: previsão para os próximos 7 dias'],['nivel','Caixa do nível recomendado'],['gsem','Gráfico: semáforo por blocos'],['gchuva','Gráfico: chuva por bloco'],['graj','Gráfico: rajada máxima'],['grio','Gráfico: caudal modelado'],['resumo','Mensagem-chave',1],['ccom','Informação CCOM',1],['atual','Previsão de atualização da informação'],['anepc','Estados de prontidão ANEPC / CCOSR'],['contr','Previsão dedicada contratada'],['blocos','Tabela de previsão por blocos'],['critP','Nota dos critérios (por baixo da tabela)'],['avisos','Avisos IPMA'],['freg','Mapa e freguesias a vigiar'],['oc','Ocorrências em curso',1],['oc7','Ocorrências dos últimos 7 dias e relevantes',1],['efeitos','Efeitos expectáveis',1],['medG','Medidas recomendadas',1],['medE','Mobilização de meios e recursos (entidades)',1],['fontes','Rodapé: linha de fontes'],['contacto','Rodapé: morada e contacto']];
 const REL_LST={sel:{},ex:new Set(),ed:{}};
 try{const j=JSON.parse(localStorage.getItem('smpc_rel_sel')||'null');if(j){REL_LST.sel=j.sel||{};REL_LST.ex=new Set(j.ex||[])}}catch(e){}
 const sx=(o,k)=>!o.s||o.s[k]!==false;
@@ -2262,7 +2269,7 @@ function relSecsInit(){const el=$('relSecs');if(el.dataset.ok)return;el.dataset.
   $('relRepor').onclick=()=>{REL_LST.ed={};el.querySelectorAll('.ritems').forEach(c=>{c.dataset.h=''});relRefrescar(false)};
   $('relSelTodos').onclick=()=>{REL_SECS.forEach(([k])=>REL_LST.sel[k]=true);el.querySelectorAll('input[data-k]').forEach(i=>i.checked=true);REL_LST.ex.clear();relSelGrava();relRefrescar(false)};
   $('relSelNada').onclick=()=>{REL_SECS.forEach(([k])=>REL_LST.sel[k]=false);el.querySelectorAll('input[data-k]').forEach(i=>i.checked=false);relSelGrava();relRefrescar(false)}}
-function relItens(d,n,o){const m={resumo:relResumo(d),ccom:relCcomRaw(d,o),efeitos:relEfeitos(d,n),medG:relMedGerais(n),medE:relMedEnt(n),oc:relOcLin(d)};
+function relItens(d,n,o){const m={resumo:relResumo(d),ccom:relCcomRaw(d,o),efeitos:relEfeitos(d,n),medG:relMedGerais(n),medE:relMedEnt(n),oc:relOcLin(d),oc7:relOc7Lin()};
   Object.entries(m).forEach(([k,arr])=>{const c=document.querySelector(`#relSecs .ritems[data-k="${k}"]`);if(!c)return;
     const h=arr.map(t=>`<div class="ri"><input type="checkbox" data-item="${k}" data-t="${esc(t)}" ${REL_LST.ex.has(k+'|'+t)?'':'checked'}><textarea class="rt" data-ed="${k}" data-t="${esc(t)}" rows="${Math.max(2,Math.ceil(t.length/46))}" spellcheck="true">${esc(REL_LST.ed[k+'|'+t]!=null?REL_LST.ed[k+'|'+t]:t)}</textarea></div>`).join('');
     if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h}})}
@@ -2397,6 +2404,7 @@ function relPdf(d,o){
     const h=relMapa(doc,d,M,y,CW,150,falta);y+=h+1;
     par('Nível de risco por freguesia: combina a precipitação prevista, a suscetibilidade da freguesia e o histórico de inundações registado no Ifprotec (2021-2026). Indicador relativo; não substitui a cartografia oficial de risco.')}
   if(sx(o,'oc')&&d.oc){const l=ft(o,'oc',relOcLin(d));if(l.length){sec('Ocorrências em curso (Ifprotec)');l.forEach((t,i)=>par(t,i>0))}}
+  if(sx(o,'oc7')&&IFP7.dados){const l=ft(o,'oc7',relOc7Lin());if(l.length){sec('Ocorrências dos últimos 7 dias (Ifprotec)');l.forEach((t,i)=>par(t,i>0))}}
   if(sx(o,'efeitos')){const l=ft(o,'efeitos',relEfeitos(d,n));if(l.length){sec('Efeitos expectáveis');l.forEach(m=>par(m,true))}}
   if(sx(o,'medG')){const l=ft(o,'medG',relMedGerais(n));if(l.length){sec('Medidas recomendadas');l.forEach(m=>par(m,true))}}
   if(sx(o,'medE')){const l=ft(o,'medE',relMedEnt(n));if(l.length){sec('Mobilização de meios e recursos (entidades)');l.forEach(m=>par(m,true))}}
@@ -2526,7 +2534,8 @@ function abrirRelatorio(){
   try{$('relAssin').value=localStorage.getItem('smpc_assin')||'Com os melhores cumprimentos,\n\nServiço Municipal de Proteção Civil\nCâmara Municipal de Braga\nT: 253 20 28 61 | protecao.civil@cm-braga.pt'}catch(e){}
   $('relMsg').textContent='';REL.editado=false;$('relPerL').style.display=$('relCcom').value==='ativo'?'grid':'none';
   relSecsInit();$('relOv').classList.add('on');relRefrescar(false);
-  pgDias(7).then(D=>{if(D&&$('relOv').classList.contains('on'))relRefrescar(true)})}
+  pgDias(7).then(D=>{if(D&&$('relOv').classList.contains('on'))relRefrescar(true)});
+  if(temAcesso('ifprotec'))ifp7Carregar().then(()=>{if(IFP7.dados&&$('relOv').classList.contains('on'))relRefrescar(true)})}
 function nomePdf(){const a=REL.d?REL.d.agora:new Date();const p=localNaive(a).replace(/[-:T]/g,'');return`Apoio_Decisao_Meteo_Braga_${p.slice(0,8)}_${p.slice(8,12)}.pdf`}
 function blobB64(b){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(b)})}
 
