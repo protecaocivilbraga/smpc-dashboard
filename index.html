@@ -210,35 +210,36 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #relBox .rsel .ri{display:flex;align-items:flex-start;gap:6px;color:#cbd5e1;font-size:11px;line-height:1.3;padding:2px 0}#relBox .rsel .ri textarea{font-size:11px;line-height:1.3;padding:3px 5px;min-height:0;resize:vertical}#relBox .rsel .rb{margin-top:6px}
 @media(max-width:800px){#relBox{height:96vh}#relBox .rg{grid-template-columns:1fr;overflow:auto}#relBox .rc{overflow:visible;border-right:0}#relBox .rp{min-height:320px}#relPdf{min-height:320px}}
 @media print{#relOv{display:none!important}}
-#rpOv,#vpOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}
-#rpOv.on,#vpOv.on{display:flex}
-#rpBox,#vpBox{background:#0f172a;border:1px solid #334155;border-radius:12px;width:min(1180px,97vw);height:min(92vh,900px);display:flex;flex-direction:column;overflow:hidden}
-#rpBox .rh,#vpBox .rh{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #334155}
-#rpBox h3,#vpBox h3{margin:0;font-size:15px}
+#rpOv,#vpOv,#pgOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}
+#rpOv.on,#vpOv.on,#pgOv.on{display:flex}
+#rpBox,#vpBox,#pgBox{background:#0f172a;border:1px solid #334155;border-radius:12px;width:min(1180px,97vw);height:min(92vh,900px);display:flex;flex-direction:column;overflow:hidden}
+#rpBox .rh,#vpBox .rh,#pgBox .rh{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #334155}
+#rpBox h3,#vpBox h3,#pgBox h3{margin:0;font-size:15px}
 #rpFecha,#vpFecha{background:none;border:0;color:#e2e8f0;font-size:24px;cursor:pointer;line-height:1}
-#rpBox .rg,#vpBox .rg{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:0;flex:1;min-height:0}
-#rpBox .rc,#vpBox .rc{padding:10px 14px;overflow:auto;border-right:1px solid #334155;display:grid;gap:8px;align-content:start}
-#rpBox .rp,#vpBox .rp{display:flex;flex-direction:column;min-height:0}
+#rpBox .rg,#vpBox .rg,#pgBox .rg{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:0;flex:1;min-height:0}
+#rpBox .rc,#vpBox .rc,#pgBox .rc{padding:10px 14px;overflow:auto;border-right:1px solid #334155;display:grid;gap:8px;align-content:start}
+#rpBox .rp,#vpBox .rp,#pgBox .rp{display:flex;flex-direction:column;min-height:0}
 #rpPdf,#vpPdf{flex:1;border:0;background:#fff;min-height:300px}
-#rpBox label,#vpBox label{display:grid;gap:3px;font-size:11px;color:#94a3b8}
-#rpBox input:not([type=checkbox]):not([type=radio]),#rpBox textarea,#rpBox select,#vpBox input:not([type=checkbox]):not([type=radio]),#vpBox textarea,#vpBox select{background:#0b1220;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:5px 7px;font:inherit;font-size:12px;width:100%;box-sizing:border-box}
-#rpBox .rck,#vpBox .rck{display:flex;flex-wrap:wrap;gap:4px 14px}#rpBox .rck label,#rpBox .ro,#vpBox .rck label,#vpBox .ro{display:flex;align-items:center;gap:6px;color:#e2e8f0}
-#rpBox .rb,#vpBox .rb{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-#rpBox button,#vpBox button{background:#1d4ed8;color:#fff;border:0;border-radius:7px;padding:7px 12px;font-size:12px;cursor:pointer}
-#rpBox button.lk,#vpBox button.lk{background:none;color:#60a5fa;padding:0 0 0 6px;font-size:11px;text-decoration:underline}
-#rpBox a,#vpBox a{color:#60a5fa;font-size:11px}
-#rpBox fieldset,#vpBox fieldset{border:1px solid #475569;border-radius:8px;padding:8px 10px;display:grid;gap:6px}
-#rpBox legend,#vpBox legend{font-size:11px;color:#fbbf24;padding:0 4px}
-#rpBox .rn,#vpBox .rn{font-size:11px;color:#94a3b8;margin:0}
-#rpBox .rsel,#vpBox .rsel{display:block}#rpBox .rsel .rs,#vpBox .rsel .rs{display:flex;align-items:center;gap:6px;color:#e2e8f0;font-size:12px;padding:1px 0}
-#rpBox .rsel details,#vpBox .rsel details{margin:0 0 3px 22px}#rpBox .rsel summary,#vpBox .rsel summary{font-size:10.5px;color:#60a5fa;cursor:pointer}
-#rpBox .rsel .ri,#vpBox .rsel .ri{display:flex;align-items:flex-start;gap:6px;color:#cbd5e1;font-size:11px;line-height:1.3;padding:2px 0}#rpBox .rsel .ri textarea,#vpBox .rsel .ri textarea{font-size:11px;line-height:1.3;padding:3px 5px;min-height:0;resize:vertical}#rpBox .rsel .rb,#vpBox .rsel .rb{margin-top:6px}
-@media(max-width:800px){#rpBox,#vpBox{height:96vh}#rpBox .rg,#vpBox .rg{grid-template-columns:1fr;overflow:auto}#rpBox .rc,#vpBox .rc{overflow:visible;border-right:0}#rpBox .rp,#vpBox .rp{min-height:320px}#rpPdf,#vpPdf{min-height:320px}}
-#rpBox button.sec,#vpBox button.sec{background:#334155}
-#rpBox .tabs,#vpBox .tabs{display:flex;gap:6px}#rpBox .tabs button,#vpBox .tabs button{background:#1e293b;border:1px solid #334155}#rpBox .tabs button.on,#vpBox .tabs button.on{background:#1d4ed8;border-color:#60a5fa}
-#rpBox .rsec,#vpBox .rsec{display:grid;gap:3px}#rpBox .rsec .rs,#vpBox .rsec .rs{display:flex;align-items:center;gap:6px;color:#e2e8f0;font-size:12px}#rpBox .rsec textarea,#vpBox .rsec textarea{font-size:11.5px;line-height:1.35;resize:vertical}
-#rpBox .dt,#vpBox .dt{display:grid;grid-template-columns:1fr 1fr;gap:6px}#rpAviso,#rpAviso{padding:6px 10px;color:#fbbf24!important}#rpAviso:empty,#rpAviso:empty{display:none}
-@media print{#rpOv,#vpOv{display:none!important}}
+#rpBox label,#vpBox label,#pgBox label{display:grid;gap:3px;font-size:11px;color:#94a3b8}
+#rpBox input:not([type=checkbox]):not([type=radio]),#rpBox textarea,#rpBox select,#vpBox input:not([type=checkbox]):not([type=radio]),#vpBox textarea,#vpBox select,#pgBox input:not([type=checkbox]):not([type=radio]),#pgBox textarea,#pgBox select{background:#0b1220;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:5px 7px;font:inherit;font-size:12px;width:100%;box-sizing:border-box}
+#rpBox .rck,#vpBox .rck,#pgBox .rck{display:flex;flex-wrap:wrap;gap:4px 14px}#rpBox .rck label,#rpBox .ro,#vpBox .rck label,#vpBox .ro,#pgBox .rck label,#pgBox .ro{display:flex;align-items:center;gap:6px;color:#e2e8f0}
+#rpBox .rb,#vpBox .rb,#pgBox .rb{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#rpBox button,#vpBox button,#pgBox button{background:#1d4ed8;color:#fff;border:0;border-radius:7px;padding:7px 12px;font-size:12px;cursor:pointer}
+#rpBox button.lk,#vpBox button.lk,#pgBox button.lk{background:none;color:#60a5fa;padding:0 0 0 6px;font-size:11px;text-decoration:underline}
+#rpBox a,#vpBox a,#pgBox a{color:#60a5fa;font-size:11px}
+#rpBox fieldset,#vpBox fieldset,#pgBox fieldset{border:1px solid #475569;border-radius:8px;padding:8px 10px;display:grid;gap:6px}
+#rpBox legend,#vpBox legend,#pgBox legend{font-size:11px;color:#fbbf24;padding:0 4px}
+#rpBox .rn,#vpBox .rn,#pgBox .rn{font-size:11px;color:#94a3b8;margin:0}
+#rpBox .rsel,#vpBox .rsel,#pgBox .rsel{display:block}#rpBox .rsel .rs,#vpBox .rsel .rs,#pgBox .rsel .rs{display:flex;align-items:center;gap:6px;color:#e2e8f0;font-size:12px;padding:1px 0}
+#rpBox .rsel details,#vpBox .rsel details,#pgBox .rsel details{margin:0 0 3px 22px}#rpBox .rsel summary,#vpBox .rsel summary,#pgBox .rsel summary{font-size:10.5px;color:#60a5fa;cursor:pointer}
+#rpBox .rsel .ri,#vpBox .rsel .ri,#pgBox .rsel .ri{display:flex;align-items:flex-start;gap:6px;color:#cbd5e1;font-size:11px;line-height:1.3;padding:2px 0}#rpBox .rsel .ri textarea,#vpBox .rsel .ri textarea,#pgBox .rsel .ri textarea{font-size:11px;line-height:1.3;padding:3px 5px;min-height:0;resize:vertical}#rpBox .rsel .rb,#vpBox .rsel .rb,#pgBox .rsel .rb{margin-top:6px}
+@media(max-width:800px){#rpBox,#vpBox,#pgBox{height:96vh}#rpBox .rg,#vpBox .rg,#pgBox .rg{grid-template-columns:1fr;overflow:auto}#rpBox .rc,#vpBox .rc,#pgBox .rc{overflow:visible;border-right:0}#rpBox .rp,#vpBox .rp,#pgBox .rp{min-height:320px}#rpPdf,#vpPdf,#pgPdf{min-height:320px}}
+#rpBox button.sec,#vpBox button.sec,#pgBox button.sec{background:#334155}
+#rpBox .tabs,#vpBox .tabs,#pgBox .tabs{display:flex;gap:6px}#rpBox .tabs button,#vpBox .tabs button,#pgBox .tabs button{background:#1e293b;border:1px solid #334155}#rpBox .tabs button.on,#vpBox .tabs button.on,#pgBox .tabs button.on{background:#1d4ed8;border-color:#60a5fa}
+#rpBox .rsec,#vpBox .rsec,#pgBox .rsec{display:grid;gap:3px}#rpBox .rsec .rs,#vpBox .rsec .rs,#pgBox .rsec .rs{display:flex;align-items:center;gap:6px;color:#e2e8f0;font-size:12px}#rpBox .rsec textarea,#vpBox .rsec textarea,#pgBox .rsec textarea{font-size:11.5px;line-height:1.35;resize:vertical}
+#rpBox .dt,#vpBox .dt,#pgBox .dt{display:grid;grid-template-columns:1fr 1fr;gap:6px}#rpAviso,#rpAviso{padding:6px 10px;color:#fbbf24!important}#rpAviso:empty,#rpAviso:empty{display:none}
+@media print{#rpOv,#vpOv,#pgOv{display:none!important}}
+#pgBox .pgDia{font-size:11px;color:#fbbf24;margin:6px 0 2px;font-weight:600}#pgBox .pgIt{display:grid;grid-template-columns:1fr auto;gap:2px 8px;border:1px solid #334155;border-radius:7px;padding:5px 8px;font-size:12px;color:#e2e8f0;cursor:pointer}#pgBox .pgIt:hover{border-color:#60a5fa}#pgBox .pgIt .es{grid-column:1/3;font-size:10.5px;color:#94a3b8}#pgBox .pgEst{font-size:10px;padding:1px 6px;border-radius:9px;background:#1e3a8a}#pgBox .pgEst.Realizada{background:#166534}#pgBox .pgEst.Adiada{background:#92400e}#pgBox .pgEst.Cancelada{background:#7f1d1d}#pgBox .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}#pgBox .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 #vpBox .vpOc{border:1px solid #334155;border-radius:8px;padding:6px 8px;display:grid;gap:5px}#vpBox .vpOc h4{margin:0;font-size:12px;color:#e2e8f0}#vpBox .vpOc .es{font-size:10.5px;color:#94a3b8}
 #vpBox .vpFs{display:flex;flex-wrap:wrap;gap:6px}#vpBox .vpF{width:96px;display:grid;gap:2px;font-size:9.5px;color:#94a3b8}#vpBox .vpF img{width:96px;height:72px;object-fit:cover;border-radius:4px;background:#1e293b;border:2px solid transparent}#vpBox .vpF.on img{border-color:#22c55e}#vpBox .vpF select{font-size:9.5px;padding:1px;width:96px}#vpBox .vpF label{display:flex;gap:3px;align-items:center;color:#cbd5e1;font-size:9.5px}
 .btnRel{background:#1d4ed8;color:#fff;border:0;border-radius:7px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer}
@@ -441,6 +442,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
     <button class="btnRel" id="btnRel" data-mod="relatorio" title="Gerar relatório de apoio à decisão (PDF e email)">Relatório</button>
     <button class="btnRel semAcesso" id="btnPer" data-mod="relatorio" title="Relatório de período (6, 12 ou 24 h), uma página: previsão, ocorrências significativas, por freguesia e por tipologia (só CorMPC e SMPC)" style="background:#1e40af">Período</button>
     <button class="btnRel semAcesso" id="btnVp" data-mod="relatorio" title="Relatório semanal de atividade do SMPC para o Vice-Presidente e assessores, com fotos (só CorMPC e SMPC)" style="background:#7c2d12">Relatório VP</button>
+    <button class="btnRel semAcesso" id="btnProg" data-mod="relatorio" title="Registo das atividades programadas do SMPC (só CorMPC e SMPC)" style="background:#065f46">Programação</button>
     <button class="btnRel" id="btnMsg" data-mod="mensagens" title="Criar mensagens para a população (SMS/WhatsApp) e para as entidades (WhatsApp)" style="background:#15803d">Mensagens</button>
     <button class="btnRel semAcesso" id="btnCon" type="button" title="Contactos por grupo: Comissão Municipal, CCOM, ULPC, SMPC, ANEPC, entidades e outros. No telemóvel, toque no número para ligar" style="background:#0f766e">Contactos</button>
     <button class="btnRel" id="btnPos" data-mod="ifprotec" title="Ponto de situação: ocorrências por tipologia e freguesia num período à escolha, e previsão das próximas 12 h" style="background:#0f766e">POSIT</button>
@@ -793,6 +795,28 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
     <div class="rp"><div id="rpAviso" class="rn"></div><iframe id="rpPdf" title="Pré-visualização do PDF"></iframe></div>
   </div>
 </div></div>
+<div id="pgOv" role="dialog" aria-modal="true" aria-labelledby="pgTit"><div id="pgBox">
+  <div class="rh"><h3 id="pgTit">Programação de atividades do SMPC</h3><button id="pgFecha" title="Fechar (Esc)">×</button></div>
+  <div class="rg">
+    <div class="rc">
+      <fieldset><legend id="pgLeg">Nova atividade</legend>
+        <div class="g3"><label>Data<input type="date" id="pgData"></label><label>Início<input type="time" id="pgHi"></label><label>Fim<input type="time" id="pgHf"></label></div>
+        <label>Atividade<input id="pgAtiv" maxlength="200" placeholder="Ex.: Biotrituração de sobrantes"></label>
+        <div class="g2"><label>Local<input id="pgLocal" maxlength="150" placeholder="Rua, lugar, edifício"></label><label>Freguesia<select id="pgFreg"></select></label></div>
+        <div class="g3"><label>Equipa<select id="pgEq"></select></label><label>Viatura<input id="pgViat" maxlength="60"></label><label>Meios<input type="number" id="pgMeios" min="0" max="99"></label></div>
+        <div class="g2"><label>Origem do pedido<select id="pgOrig"></select></label><label>Estado<select id="pgEst"></select></label></div>
+        <label>Observações<textarea id="pgObs" rows="2" maxlength="500"></textarea></label>
+        <div class="rb"><button id="pgGrava">Gravar</button><button id="pgNova" class="sec">Limpar / nova</button><button id="pgApaga" class="sec" style="display:none">Apagar</button></div>
+        <div id="pgMsg" class="rn" role="status"></div>
+      </fieldset>
+    </div>
+    <div class="rp" style="padding:10px 14px;overflow:auto;display:grid;gap:6px;align-content:start">
+      <div class="rb"><button id="pgAnt" class="sec">◀ Semana anterior</button><b id="pgSemTxt" style="font-size:13px;color:#e2e8f0"></b><button id="pgSeg" class="sec">Semana seguinte ▶</button></div>
+      <p class="rn">Carregue numa atividade para a alterar. A semana seguinte entra no relatório VP em "Serviços programados"; as realizadas entram nos trabalhos da semana.</p>
+      <div id="pgLista"></div>
+    </div>
+  </div>
+</div></div>
 <div id="vpOv" role="dialog" aria-modal="true" aria-labelledby="vpTit"><div id="vpBox">
   <div class="rh"><h3 id="vpTit">Relatório semanal de atividade do SMPC (Vice-Presidente)</h3><button id="vpFecha" title="Fechar (Esc)">×</button></div>
   <div class="rg">
@@ -926,7 +950,7 @@ $('usrPw').onclick=async()=>{
   }catch(e){m.textContent='Sem ligação ao servidor.'}
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('usrOv').classList.remove('on')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('vpOv').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('vpOv').classList.remove('on');$('pgOv').classList.remove('on')}});
 
 /* ============ Equipas do SMPC no terreno (conta EQUIPAS) ============
    Registo de ocorrências a partir do telemóvel: localização (GPS ou toque no mapa), descrição, hora de início;
@@ -3099,7 +3123,7 @@ const rpDow=dia=>new Date(dia+'T00:00:00Z').getUTCDay();
 const rpDM=t=>String(t).slice(8,10)+'/'+String(t).slice(5,7);
 const rpDH=t=>`${rpDM(t)} ${String(t).slice(11,13)}h${String(t).slice(14,16)!=='00'?String(t).slice(14,16):''}`;
 function rpPode(){const s=AUTH.s;return !!(s&&(s.admin||CFG.RP_PERFIS.includes(String(s.id||'').toUpperCase())))}
-function rpMarcaBotoes(){['btnPer','btnVp'].forEach(i=>{const b=$(i);if(b)b.classList.toggle('semAcesso',!(rpPode()&&temAcesso('relatorio')))})}
+function rpMarcaBotoes(){['btnPer','btnVp','btnProg'].forEach(i=>{const b=$(i);if(b)b.classList.toggle('semAcesso',!(rpPode()&&temAcesso('relatorio')))})}
 function rpPadrao(){ // semana anterior (segunda 00h a segunda 00h) e previsão até à segunda-feira seguinte
   const hoje=localNaive(new Date()).slice(0,10),w=rpDow(hoje),seg=rpAddD(hoje,-((w+6)%7));
   $('rpAte').value=seg+'T00:00';$('rpDe').value=rpAddD(seg,-7)+'T00:00';$('rpPrevAte').value=rpAddD(hoje,(8-w)%7||7)}
@@ -3330,13 +3354,41 @@ function rpPdf(o){
    (quadros com menos linhas e "Outras", letra um pouco menor, lista de significativas encurtada). */
 function rpPdfUma(o){if(o.tipo!=='per')return rpPdf(o);let d;for(let c=0;c<=5;c++){d=rpPdf(Object.assign({},o,{cmp:c}));if(d.getNumberOfPages()===1){RP.cmp=c;return d}}RP.cmp=6;return d}
 
+
+/* ============ Programação de atividades do SMPC (Programacao.gs) ============ */
+const PG_ORIG=['VPCMB','CORMPC','SMPC','UTF','UPERPA','USCIE','DMOM','Junta de Freguesia','AGERE','TUB','Munícipe'],PG_EST=['Programada','Realizada','Adiada','Cancelada'];
+const PGM={seg:'',L:[],ed:null};
+async function pgLista(de,ate){const j=await authPost({acao:'pg_lista',t:AUTH.s.t,de,ate});if(!j||!j.ok)throw new Error(j&&j.erro==='sem_acesso'?'sem acesso':(j&&j.erro)||'sem resposta');return j.atividades||[]}
+function pgAbrir(){if(!rpPode()){alert('Só os perfis CorMPC e SMPC registam atividades programadas.');return}
+  const opt=(L,v0)=>(v0!=null?`<option value="">${v0}</option>`:'')+L.map(x=>`<option>${esc(x)}</option>`).join('');
+  $('pgFreg').innerHTML=opt((S.freg||[]).map(f=>f.nome).sort((a,b)=>a.localeCompare(b,'pt')),'—');$('pgEq').innerHTML=opt(EQ_EQUIPAS,'—');$('pgOrig').innerHTML=opt(PG_ORIG,'—');$('pgEst').innerHTML=opt(PG_EST);
+  if(!PGM.seg){const d=new Date(localNaive(new Date()).slice(0,10)+'T12:00:00');d.setDate(d.getDate()-(d.getDay()+6)%7+7);PGM.seg=d.toISOString().slice(0,10)}
+  pgLimpa();$('pgOv').classList.add('on');pgCarrega()}
+async function pgCarrega(){$('pgSemTxt').textContent=`Semana de ${rpDM(PGM.seg)} a ${rpDM(rpAddD(PGM.seg,6))}`;$('pgLista').innerHTML='<p class="rn">A carregar…</p>';
+  try{PGM.L=await pgLista(PGM.seg,rpAddD(PGM.seg,6))}catch(e){$('pgLista').innerHTML=`<p class="rn" style="color:#fca5a5">Não foi possível ler a programação (${esc(e.message)}). Confirme que o Programacao.gs está instalado no Apps Script.</p>`;return}
+  const dias=[...Array(7)].map((_,i)=>rpAddD(PGM.seg,i));
+  $('pgLista').innerHTML=dias.map(d=>{const L=PGM.L.filter(x=>x.data===d);return `<div class="pgDia">${esc(rpDiaNome({dia:d}))}</div>`+(L.length?L.map(x=>`<div class="pgIt" data-id="${esc(x.id)}"><span>${x.hora_ini?esc(x.hora_ini)+(x.hora_fim?'-'+esc(x.hora_fim):'')+' · ':''}<b>${esc(x.atividade||'')}</b></span><span class="pgEst ${esc(x.estado||'')}">${esc(x.estado||'')}</span><span class="es">${[x.local,x.freguesia,x.equipa,x.viatura,x.meios!=null?x.meios+' meios':'',x.origem?'pedido: '+x.origem:''].filter(Boolean).map(esc).join(' · ')}</span></div>`).join(''):'<p class="rn">—</p>')}).join('');
+  $('pgLista').querySelectorAll('.pgIt').forEach(e=>e.onclick=()=>pgEdita(PGM.L.find(x=>x.id===e.dataset.id)))}
+function pgLimpa(){PGM.ed=null;$('pgLeg').textContent='Nova atividade';$('pgApaga').style.display='none';['pgHi','pgHf','pgAtiv','pgLocal','pgViat','pgMeios','pgObs'].forEach(i=>$(i).value='');['pgFreg','pgEq','pgOrig'].forEach(i=>$(i).value='');$('pgEst').value='Programada';if(!$('pgData').value)$('pgData').value=PGM.seg;$('pgMsg').textContent=''}
+function pgEdita(x){if(!x)return;PGM.ed=x.id;$('pgLeg').textContent='Alterar atividade';$('pgApaga').style.display='';
+  const m={pgData:'data',pgHi:'hora_ini',pgHf:'hora_fim',pgAtiv:'atividade',pgLocal:'local',pgFreg:'freguesia',pgEq:'equipa',pgViat:'viatura',pgMeios:'meios',pgOrig:'origem',pgEst:'estado',pgObs:'observacoes'};
+  Object.entries(m).forEach(([i,k])=>$(i).value=x[k]==null?'':x[k]);$('pgMsg').textContent=''}
+async function pgGrava(){const r={id:PGM.ed,data:$('pgData').value,hora_ini:$('pgHi').value,hora_fim:$('pgHf').value,atividade:$('pgAtiv').value,local:$('pgLocal').value,freguesia:$('pgFreg').value,equipa:$('pgEq').value,viatura:$('pgViat').value,meios:$('pgMeios').value,origem:$('pgOrig').value,estado:$('pgEst').value,observacoes:$('pgObs').value};
+  if(!r.data||!r.atividade.trim()){$('pgMsg').textContent='Indique pelo menos a data e a atividade.';return}
+  $('pgMsg').textContent='A gravar…';const j=await authPost({acao:'pg_gravar',t:AUTH.s.t,r});
+  if(!j||!j.ok){$('pgMsg').textContent='Não gravou: '+((j&&j.erro)||'sem resposta');return}
+  $('pgMsg').textContent='Gravado.';const d=r.data;pgLimpa();$('pgData').value=d;const w=new Date(d+'T12:00:00');w.setDate(w.getDate()-(w.getDay()+6)%7);PGM.seg=w.toISOString().slice(0,10);pgCarrega()}
+async function pgApaga(){if(!PGM.ed||!confirm('Apagar esta atividade da programação?'))return;const j=await authPost({acao:'pg_apagar',t:AUTH.s.t,id:PGM.ed});
+  if(!j||!j.ok){$('pgMsg').textContent='Não apagou: '+((j&&j.erro)||'sem resposta');return}pgLimpa();pgCarrega()}
+// texto da programação para o relatório VP
+const pgLinhaVp=x=>`${rpDiaNome({dia:x.data},1)}${x.hora_ini?' '+x.hora_ini:''}: ${x.atividade}${x.local||x.freguesia?' · '+[x.local,x.freguesia].filter(Boolean).join(', '):''}${x.equipa?' · '+x.equipa:''}${x.viatura?' ('+x.viatura+')':''}${x.estado&&x.estado!=='Programada'?' ['+x.estado.toLowerCase()+']':''}`;
 /* ============ Relatório semanal de atividade do SMPC (Vice-Presidente e assessores), com fotos ============
    Ocorrências do SMPC no histórico do Ifprotec (todas=1) + fotos da pasta do Drive (FotosVP.gs).
    Cada foto é proposta para a ocorrência do SMPC desse dia mais próxima no tempo (conjuntos de fotos
    enviados seguidos contam juntos); o CorMPC confirma ou muda antes de gerar o PDF. */
 const VP={oc:[],fotos:[],atr:{},inc:{},img:{},dim:{},pdf:null,url:null,de:'',ate:''};
 const vpKey=()=>'smpc_vp_'+VP.de.slice(0,10);
-function vpGuarda(){try{localStorage.setItem(vpKey(),JSON.stringify({atr:VP.atr,inc:VP.inc,int:$('vpInternos').value,prog:$('vpProg').value,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
+function vpGuarda(){try{localStorage.setItem(vpKey(),JSON.stringify({atr:VP.atr,inc:VP.inc,int:$('vpInternos').value,prog:$('vpProg').value,intEd:VP.intEd,progEd:VP.progEd,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
 function vpSegAnterior(){const d=new Date(localNaive(new Date()).slice(0,10)+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w-7);return d.toISOString().slice(0,10)}
 function vpAbrir(){if(!rpPode()){alert('Só os perfis CorMPC e SMPC geram este relatório.');return}
   if(!$('vpSeg').value)$('vpSeg').value=vpSegAnterior();$('vpOv').classList.add('on');if(!VP.oc.length)vpCarregar()}
@@ -3351,12 +3403,17 @@ async function vpCarregar(){
   VP.oc=rpJuntar(H,VP.de,VP.ate).L.map(o=>viva.has(String(o.id))?Object.assign({},viva.get(String(o.id)),Object.fromEntries(Object.entries(o).filter(([k,v])=>v!=null&&v!==''))):o).filter(x=>String(x.data)>=VP.de&&String(x.data)<=VP.ate).filter(x=>entChaveG(String(x.entidadeNome||''))==='SMPC').sort((a,b)=>String(a.data).localeCompare(String(b.data)));
   VP.fotos=F.ok?F.fotos:[];VP.ferro=F.ok?'':F.erro==='sem_pasta'?'Falta instalar a pasta das fotos (instalarFotosVP no Apps Script).':/acao|desconhecid/i.test(F.erro||'')?'O FotosVP.gs ainda não está instalado no Apps Script.':'Fotos indisponíveis ('+(F.erro||'erro')+').';
   let g={};try{g=JSON.parse(localStorage.getItem(vpKey())||'{}')}catch(e){}
-  VP.atr=g.atr||{};VP.inc=g.inc||{};VP.sinEd=!!g.sinEd;$('vpInternos').value=g.int||'';$('vpProg').value=g.prog||'';
+  VP.atr=g.atr||{};VP.inc=g.inc||{};VP.sinEd=!!g.sinEd;VP.intEd=!!g.intEd;VP.progEd=!!g.progEd;$('vpInternos').value=g.int||'';$('vpProg').value=g.prog||'';
   $('vpProgTit').textContent=`Serviços programados para a semana seguinte (${rpDM(rpAddD(seg,7))} a ${rpDM(rpAddD(seg,13))})`;
   vpPropor();if(VP.sinEd&&g.sin)$('vpSintese').value=g.sin;else $('vpSintese').value=vpSinteseTxt();
   $('vpAssunto').value=`Relatório semanal de atividade do SMPC · semana de ${rpDM(VP.de)} a ${rpDM(VP.ate)}`;
   $('vpCorpo').value=`Exmo. Senhor Vice-Presidente,\n\nEnvio em anexo o relatório semanal de atividade do Serviço Municipal de Proteção Civil, relativo à semana de ${rpDM(VP.de)} a ${rpDM(VP.ate)}${VP.oc.length?`: ${VP.oc.length} ocorrências, com o respetivo registo fotográfico`:''}.\n\nCom os melhores cumprimentos,`;
   $('vpEstado').textContent=`${VP.oc.length} ocorrências do SMPC · ${VP.fotos.length} fotos na pasta para esta semana.`+(VP.ferro?' '+VP.ferro:'');
+  // programação: semana seguinte -> serviços programados; realizadas desta semana -> trabalhos internos (se não editados)
+  try{const P=await pgLista(VP.de.slice(0,10),rpAddD(VP.de.slice(0,10),13));
+    const prox=P.filter(x=>x.data>=rpAddD(VP.de.slice(0,10),7)&&x.estado!=='Cancelada'),real=P.filter(x=>x.data<=VP.ate.slice(0,10)&&x.estado==='Realizada');
+    if(!g.progEd&&prox.length)$('vpProg').value=prox.map(pgLinhaVp).join('\n');
+    if(!g.intEd&&real.length)$('vpInternos').value=real.map(x=>`${rpDM(x.data)}: ${x.atividade}${x.local||x.freguesia?' · '+[x.local,x.freguesia].filter(Boolean).join(', '):''}${x.equipa?' · '+x.equipa:''}`).join('\n')}catch(e){}
   vpDesenhar();await vpImagens();vpGerar()}
 function vpPropor(){
   // conjuntos: fotos do mesmo dia com menos de 10 min entre si
@@ -3445,8 +3502,10 @@ function rpImprimir(){
   $('rpMsg').textContent=`Relatório Nº${num} enviado para impressão. O PDF numerado fica também para descarregar e enviar. Se cancelar, o número já ficou atribuído: ajuste "Próximo n.º".`;rpNumMostrar()}
 function rpNomePdf(){const p=localNaive(RP.agora||new Date()).replace(/[-:T]/g,'');return`CCOM_Braga_${RP.tipo==='sem'?'Relatorio_Semanal':'Relatorio_Periodo_'+(RP.J&&RP.J.h||'')+'h'}_${p.slice(0,8)}_${p.slice(8,12)}.pdf`}
 $('btnPer').onclick=()=>rpAbrir('per');
-$('btnVp').onclick=vpAbrir;$('vpFecha').onclick=()=>$('vpOv').classList.remove('on');$('vpCarrega').onclick=()=>{VP.img={};vpCarregar()};
-$('vpSintese').oninput=()=>{VP.sinEd=true;vpGuarda()};$('vpInternos').oninput=vpGuarda;$('vpProg').oninput=vpGuarda;$('vpMax').onchange=()=>{VP.inc={};vpPropor();vpGuarda();vpDesenhar()};
+$('btnVp').onclick=vpAbrir;
+$('btnProg').onclick=pgAbrir;$('pgFecha').onclick=()=>$('pgOv').classList.remove('on');$('pgGrava').onclick=pgGrava;$('pgNova').onclick=()=>{$('pgData').value='';pgLimpa()};$('pgApaga').onclick=pgApaga;
+$('pgAnt').onclick=()=>{PGM.seg=rpAddD(PGM.seg,-7);pgCarrega()};$('pgSeg').onclick=()=>{PGM.seg=rpAddD(PGM.seg,7);pgCarrega()};$('vpFecha').onclick=()=>$('vpOv').classList.remove('on');$('vpCarrega').onclick=()=>{VP.img={};vpCarregar()};
+$('vpSintese').oninput=()=>{VP.sinEd=true;vpGuarda()};$('vpInternos').oninput=()=>{VP.intEd=true;vpGuarda()};$('vpProg').oninput=()=>{VP.progEd=true;vpGuarda()};$('vpMax').onchange=()=>{VP.inc={};vpPropor();vpGuarda();vpDesenhar()};
 $('vpPrev').onclick=vpGerar;$('vpPdfBtn').onclick=()=>{vpGerar();if(VP.pdf)descarrega(VP.url,vpNome())};
 $('vpEml').onclick=async()=>{vpGerar();if(!VP.pdf){$('vpMsg').textContent='Gere primeiro o PDF.';return}
   const eml=relEmlTexto($('vpAssunto').value,$('vpCorpo').value,await blobB64(VP.pdf),vpNome());
