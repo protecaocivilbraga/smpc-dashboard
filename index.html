@@ -1938,7 +1938,8 @@ function diaOc(o){ // '' se for de hoje; 'ontem' ou 'dd/mm' se for de outro dia
 }
 /* Relevante: mais de CFG.SIG.meios meios e mais de CFG.SIG.entidades entidade (a mesma regra das "ocorrências significativas" dos relatórios).
    Se o Ifprotec não indicar o número de entidades em nenhuma ocorrência, conta só o número de meios. */
-const ocMeios=o=>rpNum(o.meios??o.veiculos),ocEnts=o=>rpNum(o.entidades);
+// mais de 30 meios numa ocorrência do Ifprotec é quase sempre um erro de registo (ex.: kg de biotrituração no campo dos meios): fica fora das contas
+const MEIOS_MAX=30,ocMeiosBruto=o=>rpNum(o.meios??o.veiculos),ocMeios=o=>{const m=ocMeiosBruto(o);return m!=null&&m>MEIOS_MAX?null:m},ocEnts=o=>rpNum(o.entidades);
 function ocRelev(o,temEnt){const m=ocMeios(o),e=ocEnts(o);return m!=null&&m>CFG.SIG.meios&&(!temEnt||(e!=null&&e>CFG.SIG.entidades))}
 const IFP7={vista:'24',so:false,dados:null,lido:0,erro:'',aCarregar:false};
 /* Histórico dos últimos 7 dias. IFP7: quadro do painel (só as ocorrências de natureza pública).
@@ -3459,10 +3460,9 @@ function vpPdf(){
   const sin=$('vpSintese').value.trim();if(sin){sec('Síntese');sin.split('\n').filter(Boolean).forEach(l=>par(l))}
   if(D.length){sec('Ocorrências por tipologia');const tp={};D.forEach(x=>{const t=(x.natureza||'Sem natureza').trim();(tp[t]=tp[t]||{n:0,m:0,h:0,hn:0}).n++;const m=ocMeios(x);if(m!=null)tp[t].m+=m;const h=hNum(x);if(h!=null){tp[t].h+=h;tp[t].hn++}});
     tab(['Tipologia','N.º de ocorrências','Meios','Horas de empenhamento'],Object.entries(tp).sort((a,b)=>b[1].n-a[1].n).map(([t,v])=>[t,v.n,v.m,v.hn?hTxt(v.h):'-']),{1:{halign:'center',cellWidth:32},2:{halign:'center',cellWidth:18},3:{halign:'center',cellWidth:34}});
-    sec('Ocorrências por freguesia');const fr=rpConta(D,x=>rpFreg(x));const h=Math.ceil(fr.length/2),y0=y;
-    doc.autoTable({startY:y,margin:{left:M,right:W/2+2},theme:'grid',styles:{font:'helvetica',fontSize:8.2,cellPadding:1.1,textColor:INK,lineColor:[203,213,225],lineWidth:.2},headStyles:{fillColor:AZ,textColor:255},head:[['Freguesia','N.º']],body:fr.slice(0,h).map(([f,n])=>[san(f),String(n)]),columnStyles:{1:{halign:'center',cellWidth:12}}});const a=doc.lastAutoTable.finalY;
-    let b=a;if(fr.length>h){y=y0;doc.autoTable({startY:y,margin:{left:W/2+2,right:M},theme:'grid',styles:{font:'helvetica',fontSize:8.2,cellPadding:1.1,textColor:INK,lineColor:[203,213,225],lineWidth:.2},headStyles:{fillColor:AZ,textColor:255},head:[['Freguesia','N.º']],body:fr.slice(h).map(([f,n])=>[san(f),String(n)]),columnStyles:{1:{halign:'center',cellWidth:12}}});b=doc.lastAutoTable.finalY}
-    y=Math.max(a,b)+4}
+    const an=D.filter(x=>{const m=ocMeiosBruto(x);return m!=null&&m>MEIOS_MAX});if(an.length){y+=.5;doc.setFont('helvetica','italic').setFontSize(7.8).setTextColor(100,116,139);doc.splitTextToSize(san(`Não contam nos meios ${an.length>1?'os valores anómalos registados':'o valor anómalo registado'} no Ifprotec: ${an.map(x=>`${ocMeiosBruto(x)} (${x.natureza||'sem natureza'}, ${rpDM(x.data)}${x.numero?', n.º '+x.numero:''})`).join('; ')}. Corrigir na ocorrência.`),CW).forEach(l=>{T(l,M,y);y+=3.6});y+=3;doc.setTextColor(...INK)}
+    sec('Ocorrências por freguesia');const fr=rpConta(D,x=>rpFreg(x)),h=Math.ceil(fr.length/2);
+    tab(['Freguesia','N.º','Freguesia','N.º'],[...Array(h)].map((_,i)=>[fr[i][0],fr[i][1],fr[i+h]?fr[i+h][0]:'',fr[i+h]?fr[i+h][1]:'']),{0:{cellWidth:CW/2-12},1:{halign:'center',cellWidth:12},2:{cellWidth:CW/2-12},3:{halign:'center',cellWidth:12}},{styles:{font:'helvetica',fontSize:8.2,cellPadding:1.1,textColor:INK,lineColor:[203,213,225],lineWidth:.2}})}
   const I=$('vpInternos').value.split('\n').map(x=>x.trim()).filter(Boolean);if(I.length){sec('Trabalhos internos e outra atividade');I.forEach(l=>par(l,true))}
   // atividade detalhada, por dia, com fotos
   if(D.length){sec('Atividade detalhada e registo fotográfico');const mx=+$('vpMax').value;let dAnt='';
@@ -3471,7 +3471,7 @@ function vpPdf(){
       if(d!==dAnt){doc.setFillColor(226,232,240).rect(M,y-3.6,CW,5.4,'F');doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(...AZ);T(rpDiaNome({dia:d}),M+2,y);y+=5.5;dAnt=d}
       doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(...INK);T(`${String(o.data).slice(11,16)} · ${o.natureza||'Sem natureza'}`,M,y);y+=4.3;
       doc.setFont('helvetica','normal').setFontSize(8.6).setTextColor(71,85,105);
-      doc.splitTextToSize(san([o.numero?'N.º '+o.numero:'',o.local?o.local+(rpFreg(o)?', '+rpFreg(o):''):rpFreg(o),m!=null?m+' meio'+(m===1?'':'s'):'',o.operacionais?o.operacionais+' operacionais':'',hNum(o)!=null?'empenhamento '+hTxt(hNum(o))+(o.saida&&o.fecho?` (${o.saida.slice(11,16)}–${o.fecho.slice(11,16)})`:''):'',o.kms?o.kms+' km':'',o.estado||''].filter(Boolean).join(' · ')),CW).forEach(l=>{T(l,M,y);y+=3.8});
+      doc.splitTextToSize(san([o.numero?'N.º '+o.numero:'',o.local?o.local+(rpFreg(o)?', '+rpFreg(o):''):rpFreg(o),m!=null?m+' meio'+(m===1?'':'s'):(ocMeiosBruto(o)!=null?'meios por confirmar ('+ocMeiosBruto(o)+' no Ifprotec)':''),o.operacionais?o.operacionais+(+o.operacionais===1?' operacional':' operacionais'):'',hNum(o)!=null?'empenhamento '+hTxt(hNum(o))+(o.saida&&o.fecho?` (${o.saida.slice(11,16)}–${o.fecho.slice(11,16)})`:''):'',o.kms?o.kms+' km':'',o.estado||''].filter(Boolean).join(' · ')),CW).forEach(l=>{T(l,M,y);y+=3.8});
       doc.setTextColor(...INK);doc.setFontSize(8.8);
       [['Situação',o.descricao],['Trabalhos efetuados',o.trabalhos]].forEach(([k,v])=>{if(!v)return;const ls=doc.splitTextToSize(san(k+': '+v),CW);falta(ls.length*3.9);ls.forEach((l,j)=>{if(j===0){doc.setFont('helvetica','bold');T(k+':',M,y);const w=doc.getTextWidth(k+': ');doc.setFont('helvetica','normal');T(l.slice(k.length+2),M+w,y)}else T(l,M,y);y+=3.9})});
       y-=.8;
