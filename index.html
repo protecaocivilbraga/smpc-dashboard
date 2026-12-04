@@ -211,7 +211,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 @media(max-width:800px){#relBox{height:96vh}#relBox .rg{grid-template-columns:1fr;overflow:auto}#relBox .rc{overflow:visible;border-right:0}#relBox .rp{min-height:320px}#relPdf{min-height:320px}}
 @media print{#relOv{display:none!important}}
 #rpOv,#vpOv,#pgOv,#bfOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}
-#rpOv.on,#vpOv.on,#pgOv.on,#bfOv.on{display:flex}
+#rpOv.on,#vpOv.on,#pgOv.on,#bfOv.on{display:flex}#pgOv{z-index:10002}
 #rpBox,#vpBox,#pgBox,#bfBox{background:#0f172a;border:1px solid #334155;border-radius:12px;width:min(1180px,97vw);height:min(92vh,900px);display:flex;flex-direction:column;overflow:hidden}
 #rpBox .rh,#vpBox .rh,#pgBox .rh,#bfBox .rh{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #334155}
 #rpBox h3,#vpBox h3,#pgBox h3,#bfBox h3{margin:0;font-size:15px}
@@ -992,7 +992,7 @@ $('usrPw').onclick=async()=>{
   }catch(e){m.textContent='Sem ligação ao servidor.'}
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('usrOv').classList.remove('on')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bfApr').classList.contains('on')){$('vpOv').classList.remove('on');$('pgOv').classList.remove('on');$('bfOv').classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bfApr').classList.contains('on')){if($('pgOv').classList.contains('on')){pgFechar();return}$('vpOv').classList.remove('on');$('bfOv').classList.remove('on')}});
 
 /* ============ Equipas do SMPC no terreno (conta EQUIPAS) ============
    Registo de ocorrências a partir do telemóvel: localização (GPS ou toque no mapa), descrição, hora de início;
@@ -3434,6 +3434,9 @@ function bfId(){return String((AUTH.s&&AUTH.s.id)||'').toUpperCase()}
 function bfPode(){return !!AUTH.s&&(!!AUTH.s.admin||bfId()==='DIRIGENTES'||podeEditar('reuniao'))}
 function pgPode(){return !!AUTH.s&&(rpPode()||bfId()==='DIRIGENTES'||podeEditar('reuniao'))}
 function bfSegAtual(){const d=new Date(localNaive(new Date()).slice(0,10)+'T12:00:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return d.toISOString().slice(0,10)}
+// fechar o Planeamento: se o briefing estiver aberto por baixo, atualiza os quadros do planeamento
+function pgFechar(){$('pgOv').classList.remove('on');bfPlanRefresca()}
+async function bfPlanRefresca(){if(!$('bfOv').classList.contains('on')||!BFP.seg)return;try{const P=await pgLista(rpAddD(BFP.seg,-7),rpAddD(BFP.seg,6));if(!P)return;BFP.planAnt=P.filter(x=>x.data<BFP.seg);BFP.plan=P.filter(x=>x.data>=BFP.seg);bfAuto();bfGerar()}catch(e){}}
 function bfAbrir(){if(!bfPode()){alert('Só o CorMPC e os dirigentes acedem ao briefing semanal.');return}if(!$('bfSeg').value)$('bfSeg').value=bfSegAtual();$('bfOv').classList.add('on');bfCarregar()}
 async function bfCarregar(){
   BFP.seg=$('bfSeg').value;if(!BFP.seg)return;const seg=BFP.seg,segA=rpAddD(seg,-7);
@@ -3755,7 +3758,7 @@ $('bfEml').onclick=async()=>{bfGerar();if(!BFP.pdf)return;const eml=relEmlTexto(
 $('bfPartMais').onclick=bfPartMais;['input','change'].forEach(ev=>$('bfPart').addEventListener(ev,()=>{BFP.ed=true;clearTimeout(BFP.t);BFP.t=setTimeout(()=>{if(BFP.ed)bfGrava(false)},4000)}));
 BF_NOTAS.forEach(k=>$('bfN_'+k).addEventListener('input',()=>{BFP.ed=true;clearTimeout(BFP.t);BFP.t=setTimeout(()=>{if(BFP.ed)bfGrava(false)},4000)}));
 $('bfAprAnt').onclick=()=>bfAprVai(-1);$('bfAprSeg').onclick=()=>bfAprVai(1);$('bfAprSai').onclick=bfAprSai;
-document.addEventListener('keydown',e=>{if(!$('bfApr').classList.contains('on'))return;if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();bfAprVai(1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();bfAprVai(-1)}else if(e.key==='Escape')bfAprSai()});$('pgFecha').onclick=()=>$('pgOv').classList.remove('on');$('pgGrava').onclick=pgGrava;$('pgNova').onclick=()=>{$('pgData').value='';pgLimpa()};$('pgApaga').onclick=pgApaga;
+document.addEventListener('keydown',e=>{if(!$('bfApr').classList.contains('on'))return;if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();bfAprVai(1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();bfAprVai(-1)}else if(e.key==='Escape')bfAprSai()});$('pgFecha').onclick=pgFechar;$('pgGrava').onclick=pgGrava;$('pgNova').onclick=()=>{$('pgData').value='';pgLimpa()};$('pgApaga').onclick=pgApaga;
 $('pgAnt').onclick=()=>{PGM.seg=rpAddD(PGM.seg,-7);pgCarrega()};$('pgSeg').onclick=()=>{PGM.seg=rpAddD(PGM.seg,7);pgCarrega()};$('vpFecha').onclick=()=>$('vpOv').classList.remove('on');$('vpCarrega').onclick=()=>{VP.img={};vpCarregar()};
 $('vpSintese').oninput=()=>{VP.sinEd=true;vpGuarda()};$('vpInternos').oninput=()=>{VP.intEd=true;vpGuarda()};$('vpProg').oninput=()=>{VP.progEd=true;vpGuarda()};$('vpMax').onchange=()=>{VP.inc={};vpPropor();vpGuarda();vpDesenhar()};
 $('vpPrev').onclick=vpGerar;$('vpPdfBtn').onclick=()=>{vpGerar();if(VP.pdf)descarrega(VP.url,vpNome())};
