@@ -573,7 +573,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
         <div id="ifpLista"><div class="vazio">A carregar…</div></div>
       </div>
     <div class="card" id="cardEq" data-mod="equipas">
-        <h2>Ocorrências SMPC <span class="nota">equipas no terreno · em curso e concluídas nas últimas 24 h</span></h2>
+        <h2>Ocorrências SMPC <span class="nota">Ifprotec e equipas no terreno · em curso e concluídas nas últimas 24 h</span></h2>
         <div id="eqResumo" class="aviso-geral" style="margin-bottom:6px"></div>
         <div id="eqQuadro"><div class="vazio">A carregar…</div></div>
       </div>
@@ -1128,17 +1128,35 @@ function eqDesenhar(){
   document.querySelectorAll('#eqOv .eqVer').forEach(b=>b.onclick=()=>{const r=l.find(x=>x.id===b.closest('.eqc').dataset.id);if(!r)return;
     $('eqOv').classList.remove('on');$('chkEq').checked=true;try{if(!gEq)eqDesenharMapa();gEq.addTo(mapa);mapa.flyTo([+r.lat,+r.lon],16)}catch(e){}});
 }
-function eqQuadro(){ // quadro "Ocorrências SMPC" no painel: equipa, hora de início, freguesia
-  const q=$('eqQuadro');if(!q||EQ_TERRENO0)return;
-  if(!EQ.ok&&!EQ.reg.length){q.innerHTML='<div class="vazio">A carregar…</div>';return}
-  const lim=localNaive(new Date(Date.now()-864e5));
-  const l=eqLista().filter(r=>r.estado==='Em curso'||String(r.conclusao||r.inicio||'')>=lim);
-  const nc=l.filter(r=>r.estado==='Em curso').length;
-  $('eqResumo').innerHTML=`<b>${nc}</b> em curso · <b>${l.length-nc}</b> concluídas nas últimas 24 h`;
-  if(!l.length){q.innerHTML='<div class="vazio">Sem ocorrências das equipas nas últimas 24 h.</div>';return}
-  q.innerHTML=l.map((r,i)=>{const ec=r.estado==='Em curso',fr=eqFreg(r);
-    return `<div class="oc" data-i="${i}" title="${esc(r.descricao||'')}" style="${ec?'':'opacity:.6'}"><div class="hr mono">${String(r.inicio||'').slice(11,16)||'--:--'}${diaOc({data:r.inicio})?`<span style="display:block;font-size:9px;color:#64748b">${diaOc({data:r.inicio})}</span>`:''}</div><div><span class="nt" style="color:${eqTipo(eqCod(r)).cor}">${esc(eqCod(r))}</span><div class="es">${fr?esc(fr):'freguesia a calcular'} · ${ec?'em curso':'concluída '+String(r.conclusao||'').slice(11,16)}</div></div></div>`}).join('');
-  q.querySelectorAll('.oc').forEach(e=>e.onclick=()=>{const r=l[+e.dataset.i];if(r.lat==null)return;try{$('chkEq').checked=true;if(!gEq)eqDesenharMapa();gEq.addTo(mapa);mapa.flyTo([+r.lat,+r.lon],16)}catch(x){}});
+/* Quadro "Ocorrências SMPC": junta as ocorrências do SMPC no Ifprotec (últimas 24 h) com os registos das equipas no terreno.
+   Um registo da equipa liga-se a uma ocorrência do Ifprotec quando começam com menos de 3 h de diferença e estão a menos de 1,5 km
+   (ou, sem coordenadas, na mesma freguesia). O que a equipa regista acrescenta equipa, viatura, GPS e hora de conclusão. */
+const ocEncerrada=o=>/encerr|conclu|fechad|termin|finaliz/i.test(o.estado||'');
+function eqJunta(){const lim=Date.now()-864e5,tm=v=>{const t=new Date(v).getTime();return isNaN(t)?null:t};
+  const I=temAcesso('ifprotec')?(S.ifp||[]).filter(o=>/SMPC/i.test(o.entidadeNome||'')):[];
+  const E=(typeof eqVe==='function'&&eqVe())?eqLista().filter(r=>r.estado==='Em curso'||(tm(r.conclusao||r.inicio)||0)>=lim):[];
+  const km=(a,b,c,d)=>{const x=(d-b)*Math.cos((a+c)*Math.PI/360)*111.32,y=(c-a)*110.57;return Math.hypot(x,y)};
+  const L=I.map(o=>({o,r:null,t:tm(o.data),fr:(()=>{try{return freguesiaDe(o)}catch(e){return ''}})()})),sobra=[];
+  E.forEach(r=>{const tr=tm(r.inicio),fr=eqFreg(r);let best=null,bd=1e9;
+    L.forEach(x=>{if(x.r||x.t==null||tr==null)return;const dt=Math.abs(x.t-tr)/36e5;if(dt>3)return;
+      const perto=r.lat!=null&&x.o.lat!=null?km(+r.lat,+r.lon,+x.o.lat,+x.o.lon)<=1.5:(fr&&x.fr&&fr===x.fr);if(perto&&dt<bd){bd=dt;best=x}});
+    if(best)best.r=r;else sobra.push({o:null,r,t:tr,fr})});
+  return L.concat(sobra).map(x=>{const o=x.o,r=x.r,ec=r?r.estado==='Em curso':!ocEncerrada(o);
+    return{o,r,ec,t:x.t,fr:x.fr||(r?eqFreg(r):''),lat:r&&r.lat!=null?+r.lat:o&&o.lat!=null?+o.lat:null,lon:r&&r.lon!=null?+r.lon:o&&o.lon!=null?+o.lon:null}})
+    .sort((a,b)=>(a.ec?0:1)-(b.ec?0:1)||(b.t||0)-(a.t||0))}
+function eqQuadro(){const q=$('eqQuadro');if(!q||EQ_TERRENO0)return;
+  const ifpOk=!temAcesso('ifprotec')||S.ifpRes!=null,eqOk=!(typeof eqVe==='function'&&eqVe())||EQ.ok||EQ.reg.length;
+  if(!ifpOk&&!eqOk){q.innerHTML='<div class="vazio">A carregar…</div>';return}
+  const l=eqJunta(),nc=l.filter(x=>x.ec).length,nr=l.filter(x=>x.r).length;
+  $('eqResumo').innerHTML=`<b>${nc}</b> em curso · <b>${l.length-nc}</b> concluídas nas últimas 24 h`+(l.length?` · <b>${nr}</b> com registo da equipa no terreno`:'');
+  if(!l.length){q.innerHTML='<div class="vazio">Sem ocorrências do SMPC nas últimas 24 h.</div>';return}
+  q.innerHTML=l.map((x,i)=>{const o=x.o,r=x.r,hm=o&&o.data?fmtHM(new Date(o.data)):String(r.inicio||'').slice(11,16)||'--:--',dia=diaOc({data:o?o.data:r.inicio});
+    const nat=o?o.natureza||'Sem natureza':(r.descricao||'Registo da equipa');
+    const eq=r?`<span style="color:${eqTipo(eqCod(r)).cor};font-weight:700">${esc(eqCod(r))}</span>${r.viatura?' · '+esc(r.viatura):''}`:'';
+    const m=o?ocMeios(o):null,fim=r&&!x.ec&&r.conclusao?'concluída '+String(r.conclusao).slice(11,16):x.ec?'em curso':o&&o.estado?String(o.estado).toLowerCase():'concluída';
+    const orig=o&&r?'Ifprotec + equipa':o?'Ifprotec':'só registo da equipa';
+    return `<div class="oc" data-i="${i}" title="${esc(r&&r.descricao||nat)}" style="${x.ec?'':'opacity:.6'}"><div class="hr mono">${hm}${dia?`<span style="display:block;font-size:9px;color:#64748b">${dia}</span>`:''}</div><div><span class="nt">${esc(nat)}</span><div class="es">${[eq,x.fr?esc(x.fr):'',m!=null?m+' meio'+(m===1?'':'s'):'',esc(fim),`<span style="color:#64748b">${orig}</span>`].filter(Boolean).join(' · ')}</div></div></div>`}).join('');
+  q.querySelectorAll('.oc').forEach(e=>e.onclick=()=>{const x=l[+e.dataset.i];if(x.lat==null)return;try{if(x.r){$('chkEq').checked=true;if(!gEq)eqDesenharMapa();gEq.addTo(mapa)}mapa.flyTo([x.lat,x.lon],x.r?16:14)}catch(z){}});
 }
 function eqFechoForm(c){
   const f=c.querySelector('.eqfecho');if(!f.hidden){f.hidden=true;return}
@@ -1968,7 +1986,7 @@ async function carregarIfp(){
     if(j.erro)throw new Error(j.erro==='sem_acesso'?'sem permissão':j.erro);
     S.ifp=j.ocorrencias||[];S.ifpHist=Array.isArray(j.hist)?j.hist:null;S.ifpRes={api:(j.api!=null?j.api:null),horas:j.horas||24,total:j.total||0,outras:j.outras||0,enc:j.encerradas||0,emCurso:(j.emCurso!=null?j.emCurso:null),porFreg:j.outrasPorFreguesia||{}};
     estado('ifp','ok',fmtHM(new Date(j.atualizado||Date.now())));
-    verificarNovasIfp();if(IFP7.vista==='7d')ifp7Carregar();
+    verificarNovasIfp();if(IFP7.vista==='7d')ifp7Carregar();try{eqQuadro()}catch(e){}
   }catch(e){estado('ifp','err','erro: '+e.message)}
   desenharRisco();desenharKpis();
 }
@@ -2126,9 +2144,9 @@ function desenharKpis(){
     h+=cel('Nível agora (bloco atual)',NOMEN[n0],`Próximas 24 h: pior nível ${NOMEN[nmax]}`,'c'+n0,'cheias');
   } else h+=cel('Nível agora','…','a carregar');
   const nI=S.ifpRes?(S.ifpRes.emCurso!=null?S.ifpRes.emCurso:S.ifp.length):null;
-  const nE=(typeof eqVe==='function'&&eqVe()&&EQ.ok)?eqLista().filter(r=>r.estado==='Em curso').length:null;
+  const nE=(typeof eqVe==='function'&&eqVe()&&(EQ.ok||S.ifpRes))?eqJunta().filter(x=>x.ec).length:null;
   if(temAcesso('ifprotec')||nE!=null)h+=cel('Ocorrências em curso',`${temAcesso('ifprotec')?`${nI==null?'…':nI}<span style="font-size:13px"> GERAL</span>`:''}${nE!=null?`<span style="color:#fb923c">${temAcesso('ifprotec')?' · ':''}${nE}<span style="font-size:13px"> SMPC</span></span>`:''}`,
-     `${temAcesso('ifprotec')?'Ifprotec (alerta, despacho, em resolução, em curso)':''}${nE!=null?(temAcesso('ifprotec')?' · ':'')+'equipas no terreno':''}`,'','ocorrencias');
+     `${temAcesso('ifprotec')?'Ifprotec (alerta, despacho, em resolução, em curso)':''}${nE!=null?(temAcesso('ifprotec')?' · SMPC: Ifprotec e equipas no terreno':'equipas no terreno'):''}`,'','ocorrencias');
   const av=avisosRel(),avT=av.filter(a=>/precipita|vento|trovoada/i.test(a.tipo||''));
   if(C){const X=C.blocos,a24=sum(X.slice(0,4).map(valChuva)),rmax=Math.max(...X.slice(0,8).map(x=>x.raj90));
     let cau='';if(S.rio&&S.rio.daily){const r=S.rio.daily.river_discharge;cau=` · caudal pico <b>${Math.max(...r).toFixed(1)}</b> m³/s`}
