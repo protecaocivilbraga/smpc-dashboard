@@ -882,6 +882,11 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
           <div id="siCrNiv"></div>
           <div class="rb"><button id="siCrGrava">Gravar critérios</button><button id="siCrAvalia" class="sec">Gravar e avaliar agora</button><button id="siCrDef" class="sec" type="button">Repor valores sugeridos</button></div>
           <div id="siCrMsg" class="rn" role="status"></div><div id="siCrEstado" class="rn"></div></fieldset>
+        <fieldset id="siPar" style="display:none"><legend>Parecer meteorológico (rascunho)</legend>
+          <label>Medida em apreciação<input id="siPaProp" maxlength="200" placeholder="Ex.: a reabertura da EM 591 ao trânsito, proposta pelo DOP a 07/12"></label>
+          <div class="rb"><button id="siPaGera">Gerar parecer</button><span class="rn">Chuva dos 14 dias anteriores e previsão a 15 dias no ponto da situação, avisos IPMA e critérios da situação.</span></div>
+          <div id="siPaMsg" class="rn" role="status"></div>
+          <div id="siPaRes" style="display:none;gap:6px"><textarea id="siPaTxt" rows="18"></textarea><div class="rb"><button id="siPaCopia" class="sec">Copiar</button><button id="siPaEmail" class="sec">Abrir no email</button><button id="siPaDiario" class="sec">Registar no diário</button></div></div></fieldset>
         <fieldset><legend>Ações e decisões</legend><div id="siAcoes"></div>
           <div class="siForm" id="siAcForm"><input id="siAcDesc" maxlength="500" placeholder="Ação ou decisão a tomar"><input id="siAcResp" maxlength="120" placeholder="Responsável"><input type="date" id="siAcPrazo" title="Prazo"><select id="siAcEst"></select><button id="siAcGrava">Acrescentar</button></div></fieldset>
         <fieldset><legend>Diário de acompanhamento</legend><div class="siForm" id="siDiForm"><textarea id="siDiTxt" rows="2" maxlength="2000" placeholder="O que foi observado, decidido ou comunicado"></textarea><button id="siDiGrava">Registar</button></div><div id="siDiario"></div></fieldset>
@@ -3320,7 +3325,7 @@ async function siGrava(){const r={id:SI.sel||'',titulo:$('siTitulo').value,tipo:
   $('siMsg').textContent='A gravar…';try{const j=await authPost({acao:'si_gravar',t:AUTH.s.t,r});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');SI.sel=j.id;await siCarregar();$('siMsg').textContent='Gravado.'}catch(e){$('siMsg').textContent='Não gravou: '+e.message}}
 async function siApaga(){const s=SI.L.find(x=>x.id===SI.sel);if(!s||!confirm(`Apagar a situação "${s.titulo}", com as ações, o diário e os anexos? Não se pode desfazer.`))return;
   try{const j=await authPost({acao:'si_apagar',t:AUTH.s.t,id:s.id});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');SI.sel=null;await siCarregar()}catch(e){$('siMsg').textContent='Não apagou: '+e.message}}
-function siDireita(s){$('siDirVazio').style.display=s?'none':'';$('siDirConteudo').style.display=s?'grid':'none';siCritDesenha(s);if(!s)return;const h=siHoje(),ed=SI.edita;
+function siDireita(s){$('siDirVazio').style.display=s?'none':'';$('siDirConteudo').style.display=s?'grid':'none';siCritDesenha(s);$('siPar').style.display=SI.edita&&s?'':'none';if(SI.parDe!==(s&&s.id)){SI.parDe=s&&s.id;$('siPaRes').style.display='none';$('siPaMsg').textContent='';$('siPaProp').value=''}if(!s)return;const h=siHoje(),ed=SI.edita;
   $('siDirTit').textContent=s.titulo;
   const est=(SI.cfg&&SI.cfg.estAc)||['Pendente','Em curso','Concluída','Cancelada'];
   $('siAcoes').innerHTML=siAcoes(s.id).map(a=>{const fim=['Concluída','Cancelada'].includes(a.estado),at=!fim&&a.prazo&&a.prazo<h;
@@ -3380,6 +3385,58 @@ async function siCritGrava(avaliar){const s=SI.L.find(x=>x.id===SI.sel);if(!s)re
   try{let j=await authPost({acao:'si_gravar',t:AUTH.s.t,r});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');
     if(avaliar){$('siCrMsg').textContent='A avaliar a previsão…';j=await authPost({acao:'si_avaliar',t:AUTH.s.t,id:s.id});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta')}
     await siCarregar();$('siCrMsg').textContent=avaliar?'Gravado e avaliado.':'Gravado. A avaliação automática corre de hora a hora.'}catch(e){$('siCrMsg').textContent='Erro: '+e.message}}
+// ---- parecer meteorológico (rascunho editável): chuva dos 14 dias anteriores e previsão a 15 dias no ponto da situação, avisos IPMA e critérios
+async function siParecer(){const s=SI.L.find(x=>x.id===SI.sel);if(!s)return;const msg=$('siPaMsg');
+  if(!s.lat||!s.lon){msg.textContent='Marque primeiro o ponto da situação no mapa e grave.';return}
+  msg.textContent='A obter a previsão no local…';
+  const la=(+s.lat).toFixed(4),lo=(+s.lon).toFixed(4),TZ='Europe%2FLisbon';let D,E=null;
+  try{D=(await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&daily=precipitation_sum,precipitation_probability_max&past_days=14&forecast_days=16&timezone=${TZ}`,25000)).daily}catch(e){msg.textContent='Sem ligação à previsão (Open-Meteo). Tente de novo.';return}
+  try{E=(await getJSON(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${la}&longitude=${lo}&daily=precipitation_sum&forecast_days=15&timezone=${TZ}&models=ecmwf_ifs025`,30000)).daily}catch(e){}
+  const hoje=siHoje(),dm=d=>`${+d.slice(8,10)} de ${['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][+d.slice(5,7)-1]}`,r1=v=>Math.round(v*10)/10,fmt=v=>String(Math.round(v)).replace('.',',');
+  const T=D.time,P=D.precipitation_sum.map(v=>+v||0),PR=D.precipitation_probability_max||[],i0=T.indexOf(hoje);
+  // passado
+  const pas=T.map((t,i)=>({t,p:P[i]})).filter(x=>x.t<hoje),s7=pas.slice(-7).reduce((a,x)=>a+x.p,0),s14=pas.reduce((a,x)=>a+x.p,0);
+  let seco=0;for(let i=pas.length-1;i>=0&&pas[i].p<1;i--)seco++;const ult=[...pas].reverse().find(x=>x.p>=1),maxp=pas.reduce((m,x)=>x.p>m.p?x:m,{p:0});
+  // previsão por dia: mediana, P90 e % de cenários com 10 mm ou mais (ECMWF); sem cenários, usa o modelo determinístico
+  const fut=T.map((t,i)=>({t,p:P[i],pr:PR[i]})).filter(x=>x.t>=hoje).map(x=>{const k=E?E.time.indexOf(x.t):-1;if(k<0)return Object.assign(x,{ens:false});
+    const v=Object.keys(E).filter(c=>c.startsWith('precipitation_sum')).map(c=>E[c][k]).filter(z=>z!=null).sort((a,b)=>a-b);if(!v.length)return Object.assign(x,{ens:false});
+    return Object.assign(x,{ens:true,med:v[Math.floor(v.length/2)],p90:v[Math.floor(.9*(v.length-1))],f10:Math.round(100*v.filter(z=>z>=10).length/v.length),n:v.length})});
+  const humido=x=>x.ens?(x.f10>=10||x.med>=1):(x.p>=1||(x.pr||0)>=40);let fim=null;for(const x of fut){if(humido(x))break;fim=x.t}
+  const prim=fut.find(humido),n=fut.find(x=>x.ens)?fut.find(x=>x.ens).n:0;
+  const av=(typeof avisosRel==='function'?avisosRel():[]).filter(a=>/precipita/i.test(a.tipo||''));
+  const C=siCrit(s),A=siAv(s),top=C&&C.niveis&&C.niveis.length?C.niveis[C.niveis.length-1]:null,pos=C&&C.pos!=null?C.pos:48;
+  const prop=$('siPaProp').value.trim()||'o levantamento das medidas em vigor';
+  // texto
+  const L=[];
+  L.push(`Parecer meteorológico do Serviço Municipal de Proteção Civil sobre ${prop} (${s.titulo}).`,'');
+  L.push('1. Situação meteorológica recente');
+  L.push(ult?`A última precipitação com expressão no local ocorreu a ${dm(ult.t)} (${fmt(ult.p)} mm no modelo). ${seco>=2?`Desde então há ${seco} dias consecutivos sem precipitação.`:''}`:'Não houve precipitação com expressão no local nos últimos 14 dias.');
+  L.push(`Precipitação acumulada no local: ${fmt(s7)} mm nos últimos 7 dias e ${fmt(s14)} mm nos últimos 14 dias${maxp.p>=10?` (máximo diário de ${fmt(maxp.p)} mm a ${dm(maxp.t)})`:''}.`,'');
+  L.push('2. Previsão');
+  if(fim)L.push(`- Até ${dm(fim)}: tempo seco, sem precipitação significativa prevista${E?`; nenhum dos ${n} cenários do modelo europeu (ECMWF) prevê 10 mm ou mais por dia`:''}.`);
+  else L.push('- Há precipitação prevista desde hoje.');
+  if(prim){const x=prim;L.push(`- A partir de ${dm(x.t)}: ${x.ens?`a previsão passa a incluir precipitação (${x.f10}% dos cenários com 10 mm ou mais nesse dia; ${x.med<1?'na maioria dos cenários sem chuva':'valor provável '+fmt(x.med)+' mm'}, cenário alto ${fmt(x.p90)} mm)`:`precipitação prevista de ${fmt(x.p)} mm (probabilidade ${x.pr||0}%)`}. A previsão a mais de 5 a 7 dias tem incerteza elevada.`);
+    const fortes=fut.filter(x=>x.ens&&x.f10>=20).map(x=>dm(x.t));if(fortes.length)L.push(`- Dias com 20% ou mais de cenários de chuva significativa: ${fortes.slice(0,6).join(', ')}.`)}
+  L.push(av.length?`- Avisos do IPMA de precipitação para o distrito: ${av.map(a=>`${a.nivel==='yellow'?'amarelo':a.nivel==='orange'?'laranja':'vermelho'} de ${psDM(a.inicio)} ${psHM(a.inicio)} a ${psDM(a.fim)} ${psHM(a.fim)}`).join('; ')}.`:'- Sem avisos do IPMA de precipitação para o distrito.');
+  if(C&&C.ativo)L.push(A&&A.nivel>=0?`- Critérios meteorológicos da situação: nível "${A.nome}" atingido na última avaliação (${(A.motivos||[]).join('; ')}).`:'- Nenhum dos critérios meteorológicos definidos para esta situação é atingido nas próximas 72 horas.');
+  L.push('','3. Pronúncia');
+  const nivelAtivo=A&&A.nivel>=0;
+  if(nivelAtivo||!fim)L.push(`Do ponto de vista meteorológico, não estão reunidas condições para ${prop}: ${nivelAtivo?`a situação está no nível "${A.nome}"`:'há precipitação prevista a curto prazo'}. Recomenda-se manter as medidas em vigor e reavaliar quando a previsão melhorar.`);
+  else L.push(`Do ponto de vista meteorológico, nada obsta à medida em apreciação (${prop}) na janela de tempo seco prevista até ${dm(fim)}. Esta apreciação é exclusivamente meteorológica: o tempo seco reduz o fator desencadeante, mas não altera as condições técnicas da situação, cuja avaliação compete às entidades competentes.`);
+  if(!nivelAtivo&&fim){L.push('','Caso a medida seja adotada, propõe-se que fique sujeita às seguintes condições:');
+    const cr=top?[top.aviso?`aviso ${top.aviso} de precipitação do IPMA`:'',top.c24!=null?`previsão de ${top.c24} mm ou mais em 24 horas`:'',top.c6!=null?`previsão de ${top.c6} mm ou mais em 6 horas`:''].filter(Boolean):[];
+    L.push('a) inspeção visual prévia ao local, com registo fotográfico;');
+    L.push(`b) reposição imediata das medidas${top?` do nível "${top.nome}"`:''}, sem necessidade de nova decisão, sempre que se verifique ${cr.length?cr.join(', ').replace(/, ([^,]*)$/,' ou $1'):'precipitação intensa prevista ou aviso do IPMA'}, mantidas durante a chuva e nas ${pos} horas seguintes, até nova inspeção;`);
+    L.push('c) manutenção no local do material e da sinalização necessários para essa reposição;');
+    L.push('d) continuidade da monitorização da situação;');
+    L.push(`e) revisão deste parecer a ${dm(fim)}, ou antes se a previsão se alterar.`)}
+  L.push('','O SMPC acompanha a previsão de forma contínua e alertará de imediato caso as condições se alterem.','',
+    `Fontes: Open-Meteo (modelo de previsão e ${E?'51 cenários ECMWF':'sem cenários disponíveis'}, ponto da situação, grelha de cerca de 4 a 10 km), IPMA (avisos). Valores de modelo, não medidos. Gerado no painel CCOM a ${rpDM(hoje)} ${localNaive(new Date()).slice(11,16)}.`);
+  $('siPaTxt').value=L.join('\n');$('siPaRes').style.display='';msg.textContent='Rascunho pronto. Reveja e ajuste antes de enviar.'}
+function siParAcoes(){const s=SI.L.find(x=>x.id===SI.sel);
+  $('siPaCopia').onclick=async()=>{try{await navigator.clipboard.writeText($('siPaTxt').value);$('siPaMsg').textContent='Copiado.'}catch(e){$('siPaTxt').select();document.execCommand('copy');$('siPaMsg').textContent='Copiado.'}};
+  $('siPaEmail').onclick=()=>{const t=$('siPaTxt').value,x=SI.L.find(z=>z.id===SI.sel);location.href=`mailto:?subject=${encodeURIComponent('Parecer meteorológico · '+(x?x.titulo:''))}&body=${encodeURIComponent(t.slice(0,1800))}`};
+  $('siPaDiario').onclick=async()=>{const t=$('siPaTxt').value.trim();if(!t||!SI.sel)return;if(await siPost({acao:'si_diario',r:{sit:SI.sel,texto:('[Parecer meteorológico] '+t).slice(0,2000)}},'siPaMsg'))$('siPaMsg').textContent='Registado no diário.'}}
 // ---- relatórios: ficha-resumo das situações ativas e em monitorização (CCOM semanal, VP, briefing)
 const SI_RGB={'Baixo':[22,163,74],'Moderado':[202,138,4],'Elevado':[234,88,12],'Muito elevado':[185,28,28]};
 // ---- relatório: escolher e editar as fichas das situações (só para o relatório; a ficha não muda)
@@ -4063,7 +4120,7 @@ function rpNomePdf(){const p=localNaive(RP.agora||new Date()).replace(/[-:T]/g,'
 $('btnPer').onclick=()=>rpAbrir('per');
 $('btnVp').onclick=vpAbrir;
 $('btnProg').onclick=pgAbrir;$('btnSi').onclick=()=>siAbrir();$('siFecha').onclick=()=>$('siOv').classList.remove('on');$('siNova').onclick=()=>{SI.sel=null;siDesenha();$('siTitulo').focus()};$('siVerEnc').onchange=siDesenha;
-$('siGrava').onclick=siGrava;$('siCrGrava').onclick=()=>siCritGrava(false);$('siCrAvalia').onclick=()=>siCritGrava(true);$('siCrDef').onclick=()=>{const s0=SI.L.find(x=>x.id===SI.sel);if(!s0)return;siCritDesenha(Object.assign({},s0,{criterios:JSON.stringify(SI_CRIT_DEF)}))};$('siApaga').onclick=siApaga;$('siRaio').oninput=()=>siPontoMapa(false);$('siRisco').onchange=()=>siPontoMapa(false);$('siAcGrava').onclick=siAcGrava;$('siDiGrava').onclick=siDiGrava;
+$('siGrava').onclick=siGrava;$('siPaGera').onclick=siParecer;siParAcoes();$('siCrGrava').onclick=()=>siCritGrava(false);$('siCrAvalia').onclick=()=>siCritGrava(true);$('siCrDef').onclick=()=>{const s0=SI.L.find(x=>x.id===SI.sel);if(!s0)return;siCritDesenha(Object.assign({},s0,{criterios:JSON.stringify(SI_CRIT_DEF)}))};$('siApaga').onclick=siApaga;$('siRaio').oninput=()=>siPontoMapa(false);$('siRisco').onchange=()=>siPontoMapa(false);$('siAcGrava').onclick=siAcGrava;$('siDiGrava').onclick=siDiGrava;
 $('siEsc').onclick=()=>$('siFich').click();$('siFich').onchange=()=>siAnCarrega($('siFich').files);
 (d=>{d.ondragover=ev=>{ev.preventDefault();d.classList.add('alvo')};d.ondragleave=()=>d.classList.remove('alvo');d.ondrop=ev=>{ev.preventDefault();d.classList.remove('alvo');if(ev.dataTransfer.files.length)siAnCarrega(ev.dataTransfer.files)}})($('siDrop'));
 $('chkSi').onchange=()=>{try{if(!gSi)siMapaPrincipal();$('chkSi').checked?gSi.addTo(mapa):mapa.removeLayer(gSi)}catch(e){}};
