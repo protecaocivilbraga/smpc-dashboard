@@ -866,7 +866,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
   <div class="rg">
     <div class="rc">
       <p class="rn">Atividade do SMPC registada no Ifprotec, com as fotos do grupo DPC-OPERACIONAL copiadas para a pasta do Drive. <b>Confirme as fotos de cada ocorrência antes de enviar.</b> Nada é enviado a partir daqui.</p>
-      <div class="dt"><label>Semana (segunda-feira)<input type="date" id="vpSeg"></label><div class="rb" style="align-self:end"><button id="vpCarrega">Carregar semana</button></div></div>
+      <div class="dt"><label>Data do relatório<input type="date" id="vpSeg"></label><div class="rb" style="align-self:end"><button id="vpCarrega">Carregar</button></div></div><div class="rn" id="vpSemTxt" style="margin:-2px 0 6px"></div>
       <div id="vpEstado" class="rn" role="status"></div>
       <label>Síntese (editável)<textarea id="vpSintese" rows="4"></textarea></label>
       <label>Trabalhos internos e outra atividade (uma linha por trabalho)<textarea id="vpInternos" rows="4" placeholder="Ex.: Pintura da sala de formação do Centro Municipal de Proteção Civil"></textarea></label>
@@ -3688,12 +3688,14 @@ const VP={oc:[],fotos:[],atr:{},inc:{},img:{},dim:{},pdf:null,url:null,de:'',ate
 const hNum=x=>x.horas==null||x.horas===''?null:+x.horas,hTxt=v=>v==null?'-':(Math.round(v*10)/10).toLocaleString('pt-PT')+' h';
 const vpKey=()=>'smpc_vp_'+VP.de.slice(0,10);
 function vpGuarda(){try{const atrId={};Object.entries(VP.atr).forEach(([k,i])=>{atrId[k]=i>=0&&VP.oc[i]?String(VP.oc[i].id):null});localStorage.setItem(vpKey(),JSON.stringify({atrId,atr:VP.atr,inc:VP.inc,int:$('vpInternos').value,prog:$('vpProg').value,intEd:VP.intEd,progEd:VP.progEd,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
+// a data escolhida é a do envio (normalmente hoje, segunda-feira); o relatório cobre a última semana completa, de segunda a domingo, antes dessa data
+function vpSegDe(data){const d=new Date(data+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w-7);return d.toISOString().slice(0,10)}
 function vpSegAnterior(){const d=new Date(localNaive(new Date()).slice(0,10)+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w-7);return d.toISOString().slice(0,10)}
 function vpAbrir(){if(!rpPode()){alert('Só os perfis CorMPC e SMPC geram este relatório.');return}
-  if(!$('vpSeg').value)$('vpSeg').value=vpSegAnterior();$('vpOv').classList.add('on');if(!VP.oc.length)vpCarregar()}
+  if(!$('vpSeg').value)$('vpSeg').value=localNaive(new Date()).slice(0,10);$('vpOv').classList.add('on');if(!VP.oc.length)vpCarregar()}
 const vpMin=t=>{const x=String(t);return(+x.slice(11,13))*60+(+x.slice(14,16))};
 async function vpCarregar(){
-  const seg=$('vpSeg').value;if(!seg)return;VP.de=seg+'T00:00';VP.ate=rpAddD(seg,6)+'T23:59';
+  const dr=$('vpSeg').value;if(!dr)return;const seg=vpSegDe(dr);$('vpSemTxt').textContent=`Semana do relatório: segunda ${rpDM(seg)} a domingo ${rpDM(rpAddD(seg,6))}.`;VP.de=seg+'T00:00';VP.ate=rpAddD(seg,6)+'T23:59';
   $('vpEstado').textContent='A ler o histórico do Ifprotec e a lista de fotos…';$('vpLista').innerHTML='';
   const [H,F]=await Promise.all([rpHistGet(VP.de,VP.ate,true,true),
     getJSON(`${CFG.IFPROTEC}?t=${encodeURIComponent(AUTH.s.t)}&acao=fotosvp&de=${encodeURIComponent(VP.de)}&ate=${encodeURIComponent(VP.ate)}&_=${Date.now()}`,60000).catch(()=>({erro:'rede'}))]);
