@@ -259,6 +259,9 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #siBox .siAn{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border-bottom:1px solid #1e293b;padding:4px 0}#siBox .siAn a{font-size:12px}#siBox .siAn small{display:block;font-size:10.5px;color:#94a3b8}#siBox .siTp{font-size:10px;background:#334155;color:#e2e8f0;border-radius:4px;padding:1px 6px}
 .siBdg{display:inline-block;background:#fde68a;color:#78350f;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px}.siBdg.al{background:#dc2626;color:#fff}
 @media(max-width:800px){#siBox .siForm{grid-template-columns:1fr 1fr}#siBox .g3{grid-template-columns:1fr 1fr}}
+#siAvisos{display:grid;gap:6px;margin:0 0 10px}.siAvI{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border:2px solid;border-radius:10px;padding:8px 12px;background:#1c1917;cursor:pointer;font-size:12.5px;color:#e7e5e4}.siAvI>b{color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;white-space:nowrap}.siAvI span{color:#fde68a}.siAvI small{color:#a8a29e;font-size:10.5px}
+#siBox .siCrN{border:1px solid #334155;border-left:5px solid;border-radius:7px;padding:6px 8px;margin:0 0 6px;display:grid;gap:5px}#siBox .siCrL{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr 1fr;gap:5px;align-items:end}#siBox .siCrL .nm{font-weight:700}
+@media(max-width:800px){#siBox .siCrL{grid-template-columns:1fr 1fr}}
 #bfApr{position:fixed;inset:0;z-index:2147483000;background:#0b1220;color:#e2e8f0;display:none;flex-direction:column}#bfApr.on{display:flex}#bfApr .sl{flex:1;overflow:auto;padding:3vh 5vw;display:none}#bfApr .sl.on{display:block}
 #bfApr h1{font-size:4.2vh;margin:0 0 2.4vh;color:#fbbf24}#bfApr h2{font-size:3vh;margin:2vh 0 1vh;color:#93c5fd}#bfApr p,#bfApr li,#bfApr td,#bfApr th{font-size:2.3vh;line-height:1.45}#bfApr table{border-collapse:collapse;width:100%}#bfApr td,#bfApr th{border-bottom:1px solid #1e293b;padding:.6vh 1vw;text-align:left}#bfApr th{color:#94a3b8;font-weight:600}
 #bfApr .kp{display:flex;gap:2vw;flex-wrap:wrap;margin:1vh 0 2vh}#bfApr .kp div{background:#0f1b30;border:1px solid #1e3a5f;border-radius:1.2vh;padding:1.6vh 2vw;min-width:14vw;text-align:center}#bfApr .kp b{display:block;font-size:6vh;color:#fbbf24}#bfApr .kp span{font-size:2vh;color:#94a3b8}
@@ -504,6 +507,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
 <div id="faixaAvisos" data-mod="avisos" role="region" aria-label="Avisos IPMA em vigor e previstos"></div>
 
 <main>
+  <div id="siAvisos" style="display:none"></div>
   <section class="kpis" id="kpis" data-mod="kpis"></section>
   <section class="palco" id="palco">
     <div id="palcoMapa"></div>
@@ -871,6 +875,12 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <p class="rn" id="siDirVazio">Escolha uma situação na lista ou crie uma nova. Depois de gravada a ficha, pode acrescentar ações e decisões, registos do diário e anexos.</p>
       <div id="siDirConteudo" style="display:none;gap:8px">
         <h4 id="siDirTit" style="margin:0;font-size:14px;color:#e2e8f0"></h4>
+        <fieldset id="siCrit" style="display:none"><legend>Avisos meteorológicos e medidas (só CorMPC e SMPC)</legend>
+          <div class="rb"><label class="siChk"><input type="checkbox" id="siCrAtivo"> Avisos ativos para esta situação</label><label class="siChk">Manter o nível durante a chuva e <input type="number" id="siCrPos" min="0" max="168" style="width:56px"> h depois</label></div>
+          <p class="rn">Cada nível dispara quando qualquer dos critérios preenchidos é atingido no ponto da situação (previsão Open-Meteo para 72 h, chuva dos 7 dias anteriores, aviso IPMA de precipitação para o distrito). Os valores sugeridos são os limiares de previsão já calibrados no painel para as inundações: ajuste-os a esta situação. Quando o nível muda, segue email para os endereços configurados e fica registado no diário.</p>
+          <div id="siCrNiv"></div>
+          <div class="rb"><button id="siCrGrava">Gravar critérios</button><button id="siCrAvalia" class="sec">Gravar e avaliar agora</button><button id="siCrDef" class="sec" type="button">Repor valores sugeridos</button></div>
+          <div id="siCrMsg" class="rn" role="status"></div><div id="siCrEstado" class="rn"></div></fieldset>
         <fieldset><legend>Ações e decisões</legend><div id="siAcoes"></div>
           <div class="siForm" id="siAcForm"><input id="siAcDesc" maxlength="500" placeholder="Ação ou decisão a tomar"><input id="siAcResp" maxlength="120" placeholder="Responsável"><input type="date" id="siAcPrazo" title="Prazo"><select id="siAcEst"></select><button id="siAcGrava">Acrescentar</button></div></fieldset>
         <fieldset><legend>Diário de acompanhamento</legend><div class="siForm" id="siDiForm"><textarea id="siDiTxt" rows="2" maxlength="2000" placeholder="O que foi observado, decidido ou comunicado"></textarea><button id="siDiGrava">Registar</button></div><div id="siDiario"></div></fieldset>
@@ -3258,8 +3268,8 @@ async function siCarregar(){if(!siPode())return;
     if(!j||!j.ok){SI.erro=j&&j.erro==='sem_acesso'?'Esta conta não tem acesso às situações.':j&&j.erro==='sessao'?'Sessão terminada.':'O Situacoes.gs ainda não está instalado no Apps Script.'}
     else Object.assign(SI,{L:j.situacoes||[],A:j.acoes||[],D:j.diario||[],X:j.anexos||[],cfg:j.cfg,edita:!!j.edita,apaga:!!j.apaga,ok:true,erro:''})}
   catch(e){SI.erro='Sem ligação ao servidor.'}
-  siBotao();siMapaPrincipal();if($('siOv').classList.contains('on'))siDesenha()}
-function siBotao(){const b=$('btnSi');if(!b)return;b.classList.toggle('semAcesso',!siPode());const L=siAtivas(),al=L.some(s=>{const a=siAlertas(s);return a.atras||a.rev});
+  siBotao();siMapaPrincipal();siFaixa();if($('siOv').classList.contains('on'))siDesenha()}
+function siBotao(){const b=$('btnSi');if(!b)return;b.classList.toggle('semAcesso',!siPode());const L=siAtivas(),al=L.some(s=>{const a=siAlertas(s);return a.atras||a.rev})||siAvisosAtivos().length>0;
   b.innerHTML=`Situações${L.length?` <span class="siBdg${al?' al':''}">${L.length}</span>`:''}`;
   $('chkSiL').classList.toggle('semAcesso',!siPode())}
 function siMarca(){siBotao();const k=AUTH.s&&AUTH.s.t;if(siPode()&&k&&SI.para!==k){SI.para=k;siCarregar();clearInterval(SI.t);SI.t=setInterval(siCarregar,600000)}}
@@ -3301,7 +3311,7 @@ async function siGrava(){const r={id:SI.sel||'',titulo:$('siTitulo').value,tipo:
   $('siMsg').textContent='A gravar…';try{const j=await authPost({acao:'si_gravar',t:AUTH.s.t,r});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');SI.sel=j.id;await siCarregar();$('siMsg').textContent='Gravado.'}catch(e){$('siMsg').textContent='Não gravou: '+e.message}}
 async function siApaga(){const s=SI.L.find(x=>x.id===SI.sel);if(!s||!confirm(`Apagar a situação "${s.titulo}", com as ações, o diário e os anexos? Não se pode desfazer.`))return;
   try{const j=await authPost({acao:'si_apagar',t:AUTH.s.t,id:s.id});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');SI.sel=null;await siCarregar()}catch(e){$('siMsg').textContent='Não apagou: '+e.message}}
-function siDireita(s){$('siDirVazio').style.display=s?'none':'';$('siDirConteudo').style.display=s?'grid':'none';if(!s)return;const h=siHoje(),ed=SI.edita;
+function siDireita(s){$('siDirVazio').style.display=s?'none':'';$('siDirConteudo').style.display=s?'grid':'none';siCritDesenha(s);if(!s)return;const h=siHoje(),ed=SI.edita;
   $('siDirTit').textContent=s.titulo;
   const est=(SI.cfg&&SI.cfg.estAc)||['Pendente','Em curso','Concluída','Cancelada'];
   $('siAcoes').innerHTML=siAcoes(s.id).map(a=>{const fim=['Concluída','Cancelada'].includes(a.estado),at=!fim&&a.prazo&&a.prazo<h;
@@ -3337,6 +3347,30 @@ async function siAnAbre(id){const x=SI.X.find(a=>a.id===id);if(!x)return;$('siAn
     const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u],{type:j.mime||'application/octet-stream'}));
     if(/pdf|image\//.test(j.mime||''))window.open(url,'_blank');else descarrega(url,j.nome||x.nome);$('siAnMsg').textContent='';setTimeout(()=>URL.revokeObjectURL(url),120000)}catch(e){$('siAnMsg').textContent='Não abriu: '+e.message}}
 function siAnApaga(id){const x=SI.X.find(a=>a.id===id);if(x&&confirm(`Apagar o anexo "${x.nome}"? O ficheiro vai para o lixo do Drive.`))siPost({acao:'si_anexo_apagar',id},'siAnMsg')}
+// ---- avisos meteorológicos por situação (avaliados no Apps Script de hora a hora; só CorMPC e SMPC)
+const SI_CRIT_DEF={ativo:true,pos:48,niveis:[
+  {nome:'Vigilância',c6:8,c24:25,ant7:null,aviso:'amarelo',medidas:'Reforçar a vigilância. Inspeção visual ao local depois da chuva. Confirmar a sinalização e as restrições de acesso.'},
+  {nome:'Alerta',c6:15,c24:40,ant7:80,aviso:'',medidas:'Inspeção ao local antes e depois do período de chuva. Preparar com as entidades competentes as medidas do nível seguinte (meios, sinalização, comunicação). Informar a Junta de Freguesia.'},
+  {nome:'Medidas máximas',c6:20,c24:55,ant7:null,aviso:'laranja',medidas:'Aplicar as medidas máximas previstas para esta situação (ex.: interdição de acessos ou da via), durante a chuva e nas horas seguintes, até nova inspeção. Comunicar às entidades e à população afetada.'}]};
+const SI_AV_COR=['#eab308','#f97316','#dc2626','#7f1d1d'];
+const siAv=s=>{try{return s&&s.aviso?JSON.parse(s.aviso):null}catch(e){return null}};
+const siCrit=s=>{try{return s&&s.criterios?JSON.parse(s.criterios):null}catch(e){return null}};
+function siAvisosAtivos(){return SI.edita?siAtivas().map(s=>({s,a:siAv(s)})).filter(x=>x.a&&x.a.nivel>=0).sort((a,b)=>b.a.nivel-a.a.nivel):[]}
+function siFaixa(){const el=$('siAvisos');if(!el)return;const L=siAvisosAtivos();el.style.display=L.length?'':'none';
+  el.innerHTML=L.map(({s,a})=>`<div class="siAvI" data-id="${esc(s.id)}" style="border-color:${SI_AV_COR[a.nivel]||'#dc2626'}"><b style="background:${SI_AV_COR[a.nivel]||'#dc2626'}">${esc(a.nome)}</b><div><strong>${esc(s.titulo)}</strong> · ${esc((a.motivos||[]).join('; '))}${a.medidas?`<br><span>Medidas: ${esc(a.medidas)}</span>`:''}<br><small>Avaliação de ${rpDM(a.em)} às ${String(a.em).slice(11,16)} · só visível para o CorMPC e o SMPC</small></div></div>`).join('');
+  el.querySelectorAll('.siAvI').forEach(e=>e.onclick=()=>siAbrir(e.dataset.id))}
+function siCritDesenha(s){const box=$('siCrit');if(!box)return;box.style.display=SI.edita&&s?'':'none';if(!SI.edita||!s)return;
+  const C=siCrit(s)||JSON.parse(JSON.stringify(SI_CRIT_DEF)),a=siAv(s),N=C.niveis||[],v=x=>x==null?'':x;
+  $('siCrAtivo').checked=!!C.ativo&&!!siCrit(s);$('siCrPos').value=C.pos==null?48:C.pos;
+  $('siCrNiv').innerHTML=N.map((n,i)=>`<div class="siCrN" style="border-left-color:${SI_AV_COR[i]}"><div class="siCrL"><input class="nm" value="${esc(n.nome)}" maxlength="40" title="Nome do nível"><label>Chuva 6 h ≥<input type="number" class="c6" value="${v(n.c6)}" min="0" step="1"></label><label>Chuva 24 h ≥<input type="number" class="c24" value="${v(n.c24)}" min="0" step="1"></label><label>7 dias antes ≥<input type="number" class="ant7" value="${v(n.ant7)}" min="0" step="5"></label><label>Aviso IPMA ≥<select class="av"><option value="">—</option>${['amarelo','laranja','vermelho'].map(x=>`<option${x===n.aviso?' selected':''}>${x}</option>`).join('')}</select></label></div><textarea class="md" rows="2" maxlength="1500" placeholder="Medidas a adotar neste nível">${esc(n.medidas||'')}</textarea></div>`).join('');
+  $('siCrEstado').innerHTML=!s.lat?'<span class="siAt">Marque o ponto no mapa da ficha: a previsão é calculada nesse ponto.</span>':!a?'Ainda sem avaliação. Grave os critérios e carregue em "Avaliar agora".':
+    `Última avaliação ${rpDM(a.em)} às ${String(a.em).slice(11,16)}: <b style="color:${a.nivel>=0?SI_AV_COR[a.nivel]:'#22c55e'}">${a.nivel>=0?esc(a.nome):'sem aviso'}</b>${a.motivos&&a.motivos.length?' · '+esc(a.motivos.join('; ')):''}<br>Previsão no ponto (72 h): até ${a.met.c6f} mm em 6 h e ${a.met.c24f} mm em 24 h · 7 dias anteriores: ${a.met.ant7} mm · aviso IPMA: ${a.ipma&&a.ipma.nivel||'nenhum'}`}
+function siCritLer(){return{ativo:$('siCrAtivo').checked,pos:$('siCrPos').value,niveis:[...$('siCrNiv').querySelectorAll('.siCrN')].map(e=>({nome:e.querySelector('.nm').value,c6:e.querySelector('.c6').value,c24:e.querySelector('.c24').value,ant7:e.querySelector('.ant7').value,aviso:e.querySelector('.av').value,medidas:e.querySelector('.md').value}))}}
+async function siCritGrava(avaliar){const s=SI.L.find(x=>x.id===SI.sel);if(!s)return;$('siCrMsg').textContent='A gravar…';
+  const r=Object.assign({},s,{criterios:JSON.stringify(siCritLer())});delete r.aviso;
+  try{let j=await authPost({acao:'si_gravar',t:AUTH.s.t,r});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');
+    if(avaliar){$('siCrMsg').textContent='A avaliar a previsão…';j=await authPost({acao:'si_avaliar',t:AUTH.s.t,id:s.id});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta')}
+    await siCarregar();$('siCrMsg').textContent=avaliar?'Gravado e avaliado.':'Gravado. A avaliação automática corre de hora a hora.'}catch(e){$('siCrMsg').textContent='Erro: '+e.message}}
 // ---- relatórios: ficha-resumo das situações ativas e em monitorização (CCOM semanal, VP, briefing)
 const SI_RGB={'Baixo':[22,163,74],'Moderado':[202,138,4],'Elevado':[234,88,12],'Muito elevado':[185,28,28]};
 function pdfSituacoes(doc,y,M){const W=doc.internal.pageSize.getWidth(),CW=W-2*M,INK=[30,41,59],h=siHoje(),RED={textColor:[185,28,28],fontStyle:'bold'};
@@ -4005,7 +4039,7 @@ function rpNomePdf(){const p=localNaive(RP.agora||new Date()).replace(/[-:T]/g,'
 $('btnPer').onclick=()=>rpAbrir('per');
 $('btnVp').onclick=vpAbrir;
 $('btnProg').onclick=pgAbrir;$('btnSi').onclick=()=>siAbrir();$('siFecha').onclick=()=>$('siOv').classList.remove('on');$('siNova').onclick=()=>{SI.sel=null;siDesenha();$('siTitulo').focus()};$('siVerEnc').onchange=siDesenha;
-$('siGrava').onclick=siGrava;$('siApaga').onclick=siApaga;$('siRaio').oninput=()=>siPontoMapa(false);$('siRisco').onchange=()=>siPontoMapa(false);$('siAcGrava').onclick=siAcGrava;$('siDiGrava').onclick=siDiGrava;
+$('siGrava').onclick=siGrava;$('siCrGrava').onclick=()=>siCritGrava(false);$('siCrAvalia').onclick=()=>siCritGrava(true);$('siCrDef').onclick=()=>{const s0=SI.L.find(x=>x.id===SI.sel);if(!s0)return;siCritDesenha(Object.assign({},s0,{criterios:JSON.stringify(SI_CRIT_DEF)}))};$('siApaga').onclick=siApaga;$('siRaio').oninput=()=>siPontoMapa(false);$('siRisco').onchange=()=>siPontoMapa(false);$('siAcGrava').onclick=siAcGrava;$('siDiGrava').onclick=siDiGrava;
 $('siEsc').onclick=()=>$('siFich').click();$('siFich').onchange=()=>siAnCarrega($('siFich').files);
 (d=>{d.ondragover=ev=>{ev.preventDefault();d.classList.add('alvo')};d.ondragleave=()=>d.classList.remove('alvo');d.ondrop=ev=>{ev.preventDefault();d.classList.remove('alvo');if(ev.dataTransfer.files.length)siAnCarrega(ev.dataTransfer.files)}})($('siDrop'));
 $('chkSi').onchange=()=>{try{if(!gSi)siMapaPrincipal();$('chkSi').checked?gSi.addTo(mapa):mapa.removeLayer(gSi)}catch(e){}};
