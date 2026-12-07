@@ -513,8 +513,8 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
     <div id="palcoMapa"></div>
     <nav id="temas" aria-label="Quadros por tema">
       <button type="button" data-tema="geral">Geral<small>avisos IPMA · fontes</small></button>
-      <button type="button" data-tema="cheias">Chuva e cheias<small>semáforo · previsão · caudal · inundações</small></button>
-      <button type="button" data-tema="incendios">Incêndios rurais<small>vento · humidade · risco IPMA</small></button>
+      <button type="button" data-tema="cheias">Precipitação, Vento e Vaga de Frio<small>semáforo · previsão · temperaturas · caudal · inundações</small></button>
+      <button type="button" data-tema="incendios">Incêndios Rurais e Onda de Calor<small>vento · humidade · temperatura · risco IPMA</small></button>
       <button type="button" data-tema="ocorrencias">Ocorrências<small>Ifprotec · equipas SMPC</small></button>
     </nav>
     <aside id="temaPainel" hidden aria-labelledby="tpTit">
@@ -1439,7 +1439,7 @@ function desenharProp(){
   const sec=irSecura();$('propSec').innerHTML=sec?`Secura acumulada: <b>${sec.seco}</b> dia(s) seguido(s) sem chuva · <b>${sec.noites}</b> noite(s) seguida(s) com humidade máxima abaixo de ${CFG.PROP.inc.noiteHR} %${sec.completo?'':' (histórico incompleto)'}.`:'';
 }
 /* ---- Temas: o mapa fica grande e os quadros abrem por tema num painel lateral ---- */
-const TEMAS={geral:'Geral',cheias:'Chuva e cheias',incendios:'Incêndios rurais',ocorrencias:'Ocorrências'};
+const TEMAS={geral:'Geral',cheias:'Precipitação, Vento e Vaga de Frio',incendios:'Incêndios Rurais e Onda de Calor',ocorrencias:'Ocorrências'};
 (function temaMontar(){
   const g=document.querySelector('section.grid');if(!g)return;
   $('palcoMapa').appendChild($('mapa').closest('.card'));
