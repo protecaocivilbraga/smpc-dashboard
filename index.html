@@ -779,6 +779,8 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
         <span class="mono" id="relNivelAuto"></span></label>
       <fieldset class="rsel"><legend>O que aparece no relatório e no email (desmarque o que não quer)</legend><div id="relSecs"></div>
         <div class="rb"><button type="button" class="sec" id="relSelTodos">Marcar tudo</button><button type="button" class="sec" id="relSelNada">Desmarcar tudo</button><button type="button" class="sec" id="relRepor" title="Volta aos textos gerados pelo painel nas linhas que editou">Repor textos</button></div></fieldset>
+      <label>Gráficos de semáforo, chuva e rajada
+        <select id="relGrupo"><option value="auto">Automático: por dia; por blocos de 6 h se algum bloco chegar a Alerta</option><option value="6">Blocos de 6 h</option><option value="12">Blocos de 12 h</option><option value="24">Por dia (24 h)</option></select></label>
       <label>Informação CCOM
         <select id="relCcom"><option value="mon">Não ativado: mantém-se a monitorização e a avaliação da situação</option><option value="ativo">CCOM ativado</option></select></label>
       <label id="relPerL" style="display:none">Período de ativação (e local, se quiser)<input id="relCcomPer" placeholder="ex.: das 09h de 20/11 às 20h, no Quartel dos Bombeiros Sapadores"></label>
@@ -2515,7 +2517,7 @@ function relItens(d,n,o){const m={resumo:relResumo(d),ccom:relCcomRaw(d,o),efeit
   Object.entries(m).forEach(([k,arr])=>{const c=document.querySelector(`#relSecs .ritems[data-k="${k}"]`);if(!c)return;
     const h=arr.map(t=>`<div class="ri"><input type="checkbox" data-item="${k}" data-t="${esc(t)}" ${REL_LST.ex.has(k+'|'+t)?'':'checked'}><textarea class="rt" data-ed="${k}" data-t="${esc(t)}" rows="${Math.max(2,Math.ceil(t.length/46))}" spellcheck="true">${esc(REL_LST.ed[k+'|'+t]!=null?REL_LST.ed[k+'|'+t]:t)}</textarea></div>`).join('');
     if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h}})}
-function relOpc(){return{s:Object.assign({},REL_LST.sel),ex:REL_LST.ex,ed:REL_LST.ed,n:+$('relNivel').value<0?null:+$('relNivel').value,ccom:$('relCcom').value,per:$('relCcomPer').value.trim(),nota:$('relNota').value.trim(),at:+$('relAtual').value,num:null}}
+function relOpc(){return{s:Object.assign({},REL_LST.sel),ex:REL_LST.ex,ed:REL_LST.ed,n:+$('relNivel').value<0?null:+$('relNivel').value,ccom:$('relCcom').value,per:$('relCcomPer').value.trim(),nota:$('relNota').value.trim(),at:+$('relAtual').value,g:$('relGrupo').value,num:null}}
 function relNivel(d,o){return o.n==null?d.nivAuto:o.n}
 function relAssunto(d,n){
   const p=d.periodos.find(q=>q.n===d.nivAuto)||d.periodos[0];let dest='sem períodos de atenção previstos';
@@ -2668,7 +2670,7 @@ function relPdf(d,o){
   y=72;if(sx(o,'prev7')&&PG.dias&&PG.dias.length){doc.setFont('helvetica','bold').setFontSize(11).setTextColor(...AZ);T('Previsão para os próximos 7 dias',M,y);doc.setDrawColor(...AZ).setLineWidth(.3).line(M,y+1.5,W-M,y+1.5);y+=4;y+=pdfPrevGraf(doc,pgGrafDias(PG.dias),M,y,CW,false)+2}
   if(sx(o,'nivel')){doc.setTextColor(100,116,139).setFontSize(8);T('Nível recomendado, a validar pelo CorMPC · não substitui os avisos do IPMA nem da ANEPC',M,y);y+=5;
   doc.setFillColor(...COR[n]).roundedRect(M,y,CW,9,1.5,1.5,'F');doc.setTextColor(...(n===1?[59,47,0]:[255,255,255])).setFont('helvetica','bold').setFontSize(11);T('NÍVEL RECOMENDADO: '+NOMEN[n].toUpperCase()+(o.n!=null?' (definido pelo CorMPC)':''),M+4,y+6.1);y+=14}doc.setTextColor(30,41,59);
-  {const hg=relGraficos(doc,d,M,y,CW,{sem:sx(o,'gsem'),chuva:sx(o,'gchuva'),raj:sx(o,'graj'),rio:sx(o,'grio')});if(hg)y+=hg+3}
+  {const hg=relGraficos(doc,d,M,y,CW,{sem:sx(o,'gsem'),chuva:sx(o,'gchuva'),raj:sx(o,'graj'),rio:sx(o,'grio'),g:o.g});if(hg)y+=hg+3}
   if(sx(o,'resumo')){const l=ft(o,'resumo',relResumo(d));if(l.length){sec('Mensagem-chave');l.forEach(x=>parRico(x,true))}}
   if(d.contr&&sx(o,'contr')){sec('Previsão dedicada contratada');par(`Fornecedor: ${d.contr.nome}${d.contr.emitida?' · emitida em '+d.contr.emitida:''}. Os valores desta previsão foram incorporados no consenso dos modelos, com um peso de ${d.contr.peso} %.`);if(d.contr.div&&d.contr.texto.trim()){doc.setFont('helvetica','italic').setFontSize(8.5);const ls=doc.splitTextToSize(san(d.contr.texto.replace(/\s+/g,' ').trim().slice(0,900)+(d.contr.texto.length>900?' [...]':'')),CW);falta(ls.length*3.8+2);ls.forEach(l=>{T(l,M,y);y+=3.8});y+=1.5;doc.setFont('helvetica','normal')}}
   if(sx(o,'blocos')){sec(`Previsão por blocos de 6 h (${d.horas} h)`);
@@ -2794,13 +2796,19 @@ function pdfRodape(doc,c){
   return np}
 
 /* Mini-gráficos do início do relatório (vetor): semáforo, chuva, rajada, caudal */
+// agrupa os blocos de 6 h em 12 h ou em dias; "auto" = dias, exceto se algum bloco chegar a Alerta (fica em 6 h)
+function relAgrupa(B,g){const h=+((g==='auto')?(B.some(b=>b.n>=2)?6:24):g)||6;if(h===6)return{h,L:B.map(b=>Object.assign({},b,{lab:null,parcial:false}))};
+  const P=B.map(b=>{const m=String(b.rot).match(/^(\S+) (\S+) · (\d+)-(\d+)h/);return{b,d:m?m[1]+' '+m[2]:'',h0:m?+m[3]:0}});const G=[];
+  P.forEach(x=>{const k=h===24?x.d:x.d+'|'+(x.h0<12?0:12);let g0=G[G.length-1];if(!g0||g0.k!==k){g0={k,d:x.d,h0:h===24?0:(x.h0<12?0:12),B:[]};G.push(g0)}g0.B.push(x.b)});
+  return{h,L:G.map(g0=>{const n=g0.B.length,cheio=n===h/6;return{n:Math.max(...g0.B.map(b=>b.n)),mm:g0.B.reduce((a,b)=>a+(b.mm||0),0),raj:Math.max(...g0.B.map(b=>b.raj||0)),
+    lab:h===24?g0.d.split('/')[0]:`${g0.d.split('/')[0]} ${g0.h0?'12-24h':'0-12h'}`,parcial:!cheio}})}}
 function relGraficos(doc,d,x0,y0,CW,on){on=on||{sem:1,chuva:1,raj:1,rio:1};
   const gap=4,w=(CW-gap)/2,h=33,CN=[[22,163,74],[234,179,8],[234,88,12],[220,38,38]],INK=[30,41,59],GR=[100,116,139];
-  const nb=d.blocos.length,dias=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const AG=relAgrupa(d.blocos,on.g||'6'),BL=AG.L,nb=BL.length,dias=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],tb=AG.h===6?'bloco de 6 h':AG.h===12?'bloco de 12 h':'dia',temP=BL.some(b=>b.parcial);
   const slots=['sem','chuva','raj','rio'].filter(k=>on[k]),P={};slots.forEach((k,i)=>P[k]=[x0+(i%2)*(w+gap),y0+Math.floor(i/2)*(h+gap)]);if(!slots.length)return 0;
   const quadro=(x,y,t)=>{doc.setDrawColor(203,213,225).setLineWidth(.2).roundedRect(x,y,w,h,1.2,1.2);doc.setFont('helvetica','bold').setFontSize(7.6).setTextColor(...INK);doc.text(san(t),x+2,y+4)};
   const ptx=(t,x,y,o)=>doc.text(san(t),x,y,o);
-  const eixoBlocos=(x,y,iw)=>{doc.setFont('helvetica','normal').setFontSize(4.8).setTextColor(...GR);d.blocos.forEach((b,i)=>{const cx=x+(i+.5)*iw/nb,m=b.rot.match(/^(\S+) (\S+) · (\d+)/);if(!m)return;if(i%2===0)ptx(m[3],cx,y,{align:'center'});if(b.rot&&(i===0||m[3]==='04'||m[3]==='01'||m[3]==='00'))ptx(m[1]+' '+m[2].slice(0,5),cx,y+3,{align:'center'})})};
+  const eixoBlocos=(x,y,iw)=>{doc.setFont('helvetica','normal').setFontSize(4.8).setTextColor(...GR);if(AG.h!==6){BL.forEach((b,i)=>ptx(b.lab+(b.parcial?'*':''),x+(i+.5)*iw/nb,y,{align:'center'}));return}BL.forEach((b,i)=>{const cx=x+(i+.5)*iw/nb,m=b.rot.match(/^(\S+) (\S+) · (\d+)/);if(!m)return;if(i%2===0)ptx(m[3],cx,y,{align:'center'});if(b.rot&&(i===0||m[3]==='04'||m[3]==='01'||m[3]==='00'))ptx(m[1]+' '+m[2].slice(0,5),cx,y+3,{align:'center'})})};
   const barras=(x,y,tit,vals,cores,fmt,ref,rotRef,unid)=>{
     quadro(x,y,tit);const ix=x+7,iw=w-10,iy=y+8,ih=h-17,mx=Math.max(...vals,ref||0,1)*1.18;
     doc.setDrawColor(226,232,240).setLineWidth(.15).line(ix,iy+ih,ix+iw,iy+ih);doc.line(ix,iy,ix,iy+ih);
@@ -2810,16 +2818,16 @@ function relGraficos(doc,d,x0,y0,CW,on){on=on||{sem:1,chuva:1,raj:1,rio:1};
     return{ix,iw,iy,ih,bw}};
   // 1) semáforo
   if(on.sem){const sx=P.sem[0],sy=P.sem[1];
-  quadro(sx,sy,'Semáforo por bloco de 6 h');
+  quadro(sx,sy,'Semáforo por '+tb);
   {const ix=sx+2,iw=w-4,iy=sy+7.5,ch=11,cw=iw/nb;
-    d.blocos.forEach((b,i)=>{doc.setFillColor(...CN[b.n]).rect(ix+i*cw+.2,iy,cw-.4,ch,'F');doc.setFont('helvetica','bold').setFontSize(5.4).setTextColor(255,255,255);ptx(['M','V','A','P'][b.n],ix+(i+.5)*cw,iy+ch/2+1.1,{align:'center'})});
+    BL.forEach((b,i)=>{doc.setFillColor(...CN[b.n]).rect(ix+i*cw+.2,iy,cw-.4,ch,'F');doc.setFont('helvetica','bold').setFontSize(5.4).setTextColor(255,255,255);ptx(['M','V','A','P'][b.n],ix+(i+.5)*cw,iy+ch/2+1.1,{align:'center'})});
     eixoBlocos(ix,iy+ch+3,iw);
-    doc.setFont('helvetica','normal').setFontSize(5).setTextColor(...GR);ptx('M: Monitorização · V: Vigilância · A: Alerta · P: Prontidão',sx+2,sy+h-2.2)}}
+    doc.setFont('helvetica','normal').setFontSize(5).setTextColor(...GR);ptx('M: Monitorização · V: Vigilância · A: Alerta · P: Prontidão'+(AG.h!==6?' · pior bloco de 6 h':'')+(temP?' · * período incompleto':''),sx+2,sy+h-2.2)}}
   // 2) chuva
-  if(on.chuva){const cx=P.chuva[0],cy=P.chuva[1];const c2=barras(cx,cy,'Chuva por bloco de 6 h (mm, consenso)',d.blocos.map(b=>b.mm),d.blocos.map(b=>CN[b.n]),v=>String(Math.round(v)),20,'20 mm');
+  if(on.chuva){const cx=P.chuva[0],cy=P.chuva[1];const c2=barras(cx,cy,`Chuva por ${tb} (mm, consenso)`,BL.map(b=>b.mm),BL.map(b=>CN[b.n]),v=>String(Math.round(v)),AG.h===6?20:AG.h===12?30:55,AG.h===6?'20 mm':AG.h===12?'30 mm':'55 mm');
   eixoBlocos(c2.ix,c2.iy+c2.ih+3,c2.iw);}
   // 3) rajada
-  if(on.raj){const rx=P.raj[0],ry=P.raj[1];const c3=barras(rx,ry,'Rajada máxima por bloco (km/h, P90)',d.blocos.map(b=>b.raj),d.blocos.map(b=>b.raj>=60?CN[2]:b.raj>=45?CN[1]:[100,116,139]),v=>String(Math.round(v)),60,'60 km/h');
+  if(on.raj){const rx=P.raj[0],ry=P.raj[1];const c3=barras(rx,ry,`Rajada máxima por ${tb} (km/h, P90)`,BL.map(b=>b.raj),BL.map(b=>b.raj>=60?CN[2]:b.raj>=45?CN[1]:[100,116,139]),v=>String(Math.round(v)),60,'60 km/h');
   eixoBlocos(c3.ix,c3.iy+c3.ih+3,c3.iw);}
   // 4) caudal
   if(on.rio){const qx=P.rio[0],qy=P.rio[1];
@@ -3218,7 +3226,7 @@ $('relOutlook').onclick=async()=>{
   m.style.color='#6ee7b7';m.textContent=completo?'Email aberto. O PDF foi descarregado: junte-o como anexo (arraste-o da pasta Transferências).':'Email aberto. O texto está copiado: cole-o no corpo (Ctrl+V). O PDF foi descarregado: junte-o como anexo.';
   location.href=url};
 $('relCcom').onchange=()=>{$('relPerL').style.display=$('relCcom').value==='ativo'?'grid':'none';relRefrescar(false)};
-$('relCcomPer').oninput=()=>relRefrescar(true);$('relAtual').onchange=()=>relRefrescar(false);
+$('relCcomPer').oninput=()=>relRefrescar(true);$('relAtual').onchange=()=>relRefrescar(false);$('relGrupo').value=(()=>{try{return localStorage.getItem('smpc_rel_grupo')||'auto'}catch(e){return 'auto'}})();$('relGrupo').onchange=()=>{try{localStorage.setItem('smpc_rel_grupo',$('relGrupo').value)}catch(e){}relRefrescar(false)};
 /* ============ Relatórios do CCOM: semanal e de período ============
    Gerados só por botão (CorMPC e SMPC); o texto de cada secção é editável antes de enviar.
    Histórico: Apps Script (Historico.gs, ação "hist"), juntando as ocorrências que o painel já tem das últimas 24 h.
