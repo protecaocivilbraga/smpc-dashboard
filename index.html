@@ -256,6 +256,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #bfApr .d7{display:grid;grid-template-columns:repeat(7,1fr);gap:1vw;text-align:center}#bfApr .d7 div{background:#0f1b30;border-radius:1vh;padding:1.5vh .5vw}#bfApr .d7 .ic{font-size:6vh}#bfApr .d7 .tt{font-size:2.6vh}#bfApr .d7 small{display:block;font-size:1.8vh;color:#94a3b8}
 #pgBox .pgDia{font-size:11px;color:#fbbf24;margin:6px 0 2px;font-weight:600}#pgBox .pgIt{display:grid;grid-template-columns:1fr auto;gap:2px 8px;border:1px solid #334155;border-radius:7px;padding:5px 8px;font-size:12px;color:#e2e8f0;cursor:pointer}#pgBox .pgIt:hover{border-color:#60a5fa}#pgBox .pgIt .es{grid-column:1/3;font-size:10.5px;color:#94a3b8}#pgBox .pgEst{font-size:10px;padding:1px 6px;border-radius:9px;background:#1e3a8a}#pgBox .pgEst.Realizada{background:#166534}#pgBox .pgEst.Adiada{background:#92400e}#pgBox .pgEst.Cancelada{background:#7f1d1d}#pgBox .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}#pgBox .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 #vpBox .vpOc{border:1px solid #334155;border-radius:8px;padding:6px 8px;display:grid;gap:5px}#vpBox .vpOc h4{margin:0;font-size:12px;color:#e2e8f0}#vpBox .vpOc .es{font-size:10.5px;color:#94a3b8}
+#vpBox .vpOc.alvo{border-color:#22c55e;background:#22c55e14}#vpBox .vpF{cursor:grab}#vpBox .vpF.arr{opacity:.4}#vpBox .vpN{color:#86efac;font-weight:600}
 #vpBox .vpFs{display:flex;flex-wrap:wrap;gap:6px}#vpBox .vpF{width:96px;display:grid;gap:2px;font-size:9.5px;color:#94a3b8}#vpBox .vpF img{width:96px;height:72px;object-fit:cover;border-radius:4px;background:#1e293b;border:2px solid transparent}#vpBox .vpF.on img{border-color:#22c55e}#vpBox .vpF select{font-size:9.5px;padding:1px;width:96px}#vpBox .vpF label{display:flex;gap:3px;align-items:center;color:#cbd5e1;font-size:9.5px}
 .btnRel{background:#1d4ed8;color:#fff;border:0;border-radius:7px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer}
 
@@ -871,8 +872,8 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <label>Síntese (editável)<textarea id="vpSintese" rows="4"></textarea></label>
       <label>Trabalhos internos e outra atividade (uma linha por trabalho)<textarea id="vpInternos" rows="4" placeholder="Ex.: Pintura da sala de formação do Centro Municipal de Proteção Civil"></textarea></label>
       <label><span id="vpProgTit">Serviços programados para a semana seguinte</span> (uma linha por serviço; comece por "Seg:", "Ter 09/12:"… para sair em quadro por dia)<textarea id="vpProg" rows="5" placeholder="Seg: Biotrituração de sobrantes em Palmeira&#10;Qua: Ação de sensibilização na EB de Gualtar&#10;Toda a semana: Manutenção das faixas de gestão de combustível"></textarea></label>
-      <fieldset><legend>Ocorrências e fotos (verde = entra no relatório; mude a ocorrência na lista por baixo da foto)</legend><div id="vpLista" style="display:grid;gap:8px"><p class="rn">Escolha a semana e carregue.</p></div></fieldset>
-      <label>Fotos por ocorrência no PDF (máximo)<select id="vpMax"><option>3</option><option selected>6</option><option>9</option></select></label>
+      <fieldset><legend>Ocorrências e fotos (verde = entra no relatório; arraste a foto para outra ocorrência ou use a lista por baixo dela)</legend><div id="vpLista" style="display:grid;gap:8px"><p class="rn">Escolha a semana e carregue.</p></div></fieldset>
+      <label>Fotos pré-selecionadas por ocorrência (pode marcar ou desmarcar cada foto)<select id="vpMax"><option>3</option><option selected>6</option><option>9</option></select></label>
       <label>Assunto do email<input id="vpAssunto"></label>
       <label>Texto do email<textarea id="vpCorpo" rows="7"></textarea></label>
       <div class="rb"><button id="vpPrev">Atualizar pré-visualização</button><button id="vpEml" title="Descarrega um .eml que o Outlook abre como mensagem por enviar, com o PDF em anexo">Descarregar rascunho (.eml)</button><button id="vpPdfBtn" class="sec">Descarregar PDF</button></div>
@@ -3733,11 +3734,18 @@ function vpSinteseTxt(){const D=VP.oc;if(!D.length)return'Sem ocorrências do SM
 function vpDesenhar(){const l=$('vpLista'),ops=['<option value="-1">(não incluir)</option>'].concat(VP.oc.map((o,i)=>`<option value="${i}">${esc(rpDM(o.data)+' '+String(o.data).slice(11,16)+' · '+(o.natureza||''))}</option>`)).join('');
   const ft=f=>`<div class="vpF${VP.inc[f.id]?' on':''}" data-id="${f.id}"><img alt="" src="${VP.img[f.id]||''}"><label><input type="checkbox" ${VP.inc[f.id]?'checked':''}> ${f.semData?'sem data':f.hora||'s/ hora'}</label><select>${ops}</select></div>`;
   const blocos=VP.oc.map((o,i)=>{const F=VP.fotos.filter(f=>VP.atr[f.id]===i),m=ocMeios(o);
-    return `<div class="vpOc"><h4>${esc(rpDiaNome({dia:String(o.data).slice(0,10)},1)+' '+String(o.data).slice(11,16)+' · '+(o.natureza||'Sem natureza'))}</h4><div class="es">${o.numero?'N.º '+esc(o.numero)+' · ':''}${esc(o.local?o.local+', '+rpFreg(o):rpFreg(o))}${m!=null?' · '+m+' meio'+(m===1?'':'s'):''}${o.operacionais?' · '+o.operacionais+' operac.':''}${hNum(o)!=null?' · '+hTxt(hNum(o)):''}${o.estado?' · '+esc(o.estado):''}</div><div class="vpFs">${F.length?F.map(ft).join(''):'<span class="es">Sem fotos.</span>'}</div></div>`});
+    return `<div class="vpOc" data-i="${i}"><h4>${esc(rpDiaNome({dia:String(o.data).slice(0,10)},1)+' '+String(o.data).slice(11,16)+' · '+(o.natureza||'Sem natureza'))}</h4><div class="es">${o.numero?'N.º '+esc(o.numero)+' · ':''}${esc(o.local?o.local+', '+rpFreg(o):rpFreg(o))}${m!=null?' · '+m+' meio'+(m===1?'':'s'):''}${o.operacionais?' · '+o.operacionais+' operac.':''}${hNum(o)!=null?' · '+hTxt(hNum(o)):''}${o.estado?' · '+esc(o.estado):''} · <b class="vpN"></b></div><div class="vpFs">${F.length?F.map(ft).join(''):'<span class="es">Sem fotos.</span>'}</div></div>`});
   const sem=VP.fotos.filter(f=>VP.atr[f.id]<0);
-  l.innerHTML=(VP.oc.length?blocos.join(''):'<p class="rn">Sem ocorrências do SMPC nesta semana.</p>')+(sem.length?`<div class="vpOc"><h4>Fotos sem ocorrência atribuída (${sem.length})</h4><div class="es">Escolha a ocorrência na lista por baixo de cada foto.</div><div class="vpFs">${sem.map(ft).join('')}</div></div>`:'');
+  l.innerHTML=(VP.oc.length?blocos.join(''):'<p class="rn">Sem ocorrências do SMPC nesta semana.</p>')+(sem.length?`<div class="vpOc" data-i="-1"><h4>Fotos sem ocorrência atribuída (${sem.length})</h4><div class="es">Arraste cada foto para a ocorrência certa, ou escolha-a na lista por baixo da foto.</div><div class="vpFs">${sem.map(ft).join('')}</div></div>`:'');
   l.querySelectorAll('.vpF').forEach(e=>{const id=e.dataset.id,sel=e.querySelector('select'),ck=e.querySelector('input');sel.value=String(VP.atr[id]);
-    sel.onchange=()=>{VP.atr[id]=+sel.value;VP.inc[id]=+sel.value>=0;vpGuarda();vpDesenhar()};ck.onchange=()=>{VP.inc[id]=ck.checked;e.classList.toggle('on',ck.checked);vpGuarda()}})}
+    sel.onchange=()=>vpMove(id,+sel.value);ck.onchange=()=>{VP.inc[id]=ck.checked;e.classList.toggle('on',ck.checked);vpGuarda();vpConta();vpAgenda()};e.draggable=true;e.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',id);ev.dataTransfer.effectAllowed='move';e.classList.add('arr')};e.ondragend=()=>e.classList.remove('arr')})
+  l.querySelectorAll('.vpOc[data-i]').forEach(b=>{b.ondragover=ev=>{ev.preventDefault();ev.dataTransfer.dropEffect='move';b.classList.add('alvo')};b.ondragleave=()=>b.classList.remove('alvo');
+    b.ondrop=ev=>{ev.preventDefault();b.classList.remove('alvo');const id=ev.dataTransfer.getData('text/plain');if(id&&id in VP.atr)vpMove(id,+b.dataset.i)}});
+  vpConta()}
+// muda uma foto de ocorrência (arrastar ou lista); ao mudar, fica marcada para o relatório
+function vpMove(id,i){const r=$('vpLista').closest('.rc')||$('vpLista').parentElement,sc=r.scrollTop;VP.atr[id]=i;VP.inc[id]=i>=0;vpGuarda();vpDesenhar();r.scrollTop=sc;vpAgenda()}
+function vpConta(){$('vpLista').querySelectorAll('.vpOc[data-i]').forEach(b=>{const i=+b.dataset.i,F=VP.fotos.filter(f=>VP.atr[f.id]===i),n=F.filter(f=>VP.inc[f.id]).length,el=b.querySelector('.vpN');if(el)el.textContent=F.length?`${n} de ${F.length} foto${F.length===1?'':'s'} no relatório`:''})}
+
 async function vpImagens(){const ids=VP.fotos.map(f=>f.id).filter(id=>!VP.img[id]);let feitas=0;
   for(let k=0;k<ids.length;k+=6){const lote=ids.slice(k,k+6);
     try{const j=await getJSON(`${CFG.IFPROTEC}?t=${encodeURIComponent(AUTH.s.t)}&acao=fotovp&sz=1000&ids=${encodeURIComponent(lote.join(','))}&_=${Date.now()}`,90000);
@@ -3764,8 +3772,8 @@ function vpPdf(){
     tab(['Freguesia','N.º','Freguesia','N.º'],[...Array(h)].map((_,i)=>[fr[i][0],fr[i][1],fr[i+h]?fr[i+h][0]:'',fr[i+h]?fr[i+h][1]:'']),{0:{cellWidth:CW/2-12},1:{halign:'center',cellWidth:12},2:{cellWidth:CW/2-12},3:{halign:'center',cellWidth:12}},{styles:{font:'helvetica',fontSize:8.2,cellPadding:1.1,textColor:INK,lineColor:[203,213,225],lineWidth:.2}})}
   const I=$('vpInternos').value.split('\n').map(x=>x.trim()).filter(Boolean);if(I.length){sec('Trabalhos internos e outra atividade');I.forEach(l=>par(l,true))}
   // atividade detalhada, por dia, com fotos
-  if(D.length){sec('Atividade detalhada e registo fotográfico');const mx=+$('vpMax').value;let dAnt='';
-    D.forEach((o,i)=>{const d=String(o.data).slice(0,10),F=VP.fotos.filter(f=>VP.atr[f.id]===i&&VP.inc[f.id]&&VP.img[f.id]).slice(0,mx),m=ocMeios(o);
+  if(D.length){sec('Atividade detalhada e registo fotográfico');let dAnt='';
+    D.forEach((o,i)=>{const d=String(o.data).slice(0,10),F=VP.fotos.filter(f=>VP.atr[f.id]===i&&VP.inc[f.id]&&VP.img[f.id]),m=ocMeios(o);
       const NC=3,fw=(CW-(NC-1)*3)/NC,alt=F.length?Math.min(44,fw*.75):0;falta(12+(F.length?alt+3:0));
       if(d!==dAnt){doc.setFillColor(226,232,240).rect(M,y-3.6,CW,5.4,'F');doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(...AZ);T(rpDiaNome({dia:d}),M+2,y);y+=5.5;dAnt=d}
       doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(...INK);T(`${String(o.data).slice(11,16)} · ${o.natureza||'Sem natureza'}`,M,y);y+=4.3;
@@ -3787,6 +3795,7 @@ function vpPdf(){
     doc.splitTextToSize(san('Programação sujeita a alterações em função da necessidade de empenhamento operacional excecional ou de necessidades pontuais.'),CW).forEach(l=>{T(l,M,y);y+=3.8});y+=2;doc.setTextColor(...INK)}
   pdfRodape(doc,{fontes:'Fontes: Ifprotec (registo de ocorrências do SMPC); registo fotográfico das equipas do SMPC. Documento interno.',contacto:true});
   return doc}
+let vpT=0;const vpAgenda=()=>{clearTimeout(vpT);vpT=setTimeout(vpGerar,700)};
 function vpGerar(){try{const doc=vpPdf();VP.pdf=doc.output('blob');if(VP.url)URL.revokeObjectURL(VP.url);VP.url=URL.createObjectURL(VP.pdf);$('vpPdf').src=VP.url;$('vpAviso').textContent=''}catch(e){$('vpAviso').textContent='Não foi possível gerar o PDF: '+e.message}}
 const vpNome=()=>`SMPC_Braga_Relatorio_Semanal_${VP.de.slice(0,10)}.pdf`;
 /* ---- numeração, impressão e envio (como o relatório de apoio à decisão) ---- */
@@ -3817,7 +3826,7 @@ BF_NOTAS.forEach(k=>$('bfN_'+k).addEventListener('input',()=>{BFP.ed=true;clearT
 $('bfAprAnt').onclick=()=>bfAprVai(-1);$('bfAprSeg').onclick=()=>bfAprVai(1);$('bfAprSai').onclick=bfAprSai;
 document.addEventListener('keydown',e=>{if(!$('bfApr').classList.contains('on'))return;if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();bfAprVai(1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();bfAprVai(-1)}else if(e.key==='Escape')bfAprSai()});$('pgFecha').onclick=pgFechar;$('pgGrava').onclick=pgGrava;$('pgNova').onclick=()=>{$('pgData').value='';pgLimpa()};$('pgApaga').onclick=pgApaga;
 $('pgAnt').onclick=()=>{PGM.seg=rpAddD(PGM.seg,-7);pgCarrega()};$('pgSeg').onclick=()=>{PGM.seg=rpAddD(PGM.seg,7);pgCarrega()};$('vpFecha').onclick=()=>$('vpOv').classList.remove('on');$('vpCarrega').onclick=()=>{VP.img={};vpCarregar()};
-$('vpSintese').oninput=()=>{VP.sinEd=true;vpGuarda()};$('vpInternos').oninput=()=>{VP.intEd=true;vpGuarda()};$('vpProg').oninput=()=>{VP.progEd=true;vpGuarda()};$('vpMax').onchange=()=>{VP.inc={};vpPropor();vpGuarda();vpDesenhar()};
+$('vpSintese').oninput=()=>{VP.sinEd=true;vpGuarda()};$('vpInternos').oninput=()=>{VP.intEd=true;vpGuarda()};$('vpProg').oninput=()=>{VP.progEd=true;vpGuarda()};$('vpMax').onchange=()=>{VP.inc={};vpPropor();vpGuarda();vpDesenhar();vpAgenda()};
 $('vpPrev').onclick=vpGerar;$('vpPdfBtn').onclick=()=>{vpGerar();if(VP.pdf)descarrega(VP.url,vpNome())};
 $('vpEml').onclick=async()=>{vpGerar();if(!VP.pdf){$('vpMsg').textContent='Gere primeiro o PDF.';return}
   const eml=relEmlTexto($('vpAssunto').value,$('vpCorpo').value,await blobB64(VP.pdf),vpNome());
