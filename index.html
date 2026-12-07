@@ -632,7 +632,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
         <h2>Proposta de nível <span class="nota">apoio à decisão · o nível é decidido pelo CorMPC</span></h2>
         <div style="overflow:auto"><table id="propTab" class="propTab"></table></div>
         <p class="aviso-geral" id="propSec"></p>
-        <p class="aviso-geral"><span class="pnChip peq" style="background:#22c55e;color:#052e16">Monitorização</span> <span class="pnChip peq" style="background:#facc15;color:#3b2f00">Vigilância</span> <span class="pnChip peq" style="background:#f97316;color:#1c0a00">Alerta</span> <span class="pnChip peq" style="background:#ef4444;color:#fff">Prontidão</span> · Chuva e vento: semáforo multimodelo, chuva acumulada em 24 h, rajada (P90) e avisos do IPMA. Incêndios rurais: risco do IPMA (hoje e amanhã), índice meteorológico (humidade mínima, temperatura máxima, dias seguidos sem chuva e recuperação noturna da humidade), regra dos 30, vento de leste e avisos de tempo quente. Limiares calibrados com as ocorrências do Ifprotec de 2021 a 2026 e a previsão histórica do Open-Meteo.</p>
+        <p class="aviso-geral"><span class="pnChip peq" style="background:#22c55e;color:#052e16">Monitorização</span> <span class="pnChip peq" style="background:#facc15;color:#3b2f00">Vigilância</span> <span class="pnChip peq" style="background:#f97316;color:#1c0a00">Alerta</span> <span class="pnChip peq" style="background:#ef4444;color:#fff">Prontidão</span> · Precipitação, Vento e Vaga de Frio: semáforo multimodelo, chuva acumulada em 24 h, rajada (P90) e avisos do IPMA. Incêndios rurais: risco do IPMA (hoje e amanhã), índice meteorológico (humidade mínima, temperatura máxima, dias seguidos sem chuva e recuperação noturna da humidade), regra dos 30, vento de leste e avisos de tempo quente. Limiares calibrados com as ocorrências do Ifprotec de 2021 a 2026 e a previsão histórica do Open-Meteo.</p>
       </div>
       <div class="card" data-mod="previsao" id="cardVig">
         <h2>Prioridades de vigilância <span class="nota">histórico de incêndios rurais por freguesia · SGIF/ICNF 2010-26</span></h2>
@@ -1366,7 +1366,7 @@ $('irPonto').onchange=e=>{IR.ponto=e.target.value;carregarIR()};
 
 
 /* ============ Proposta de nível: Monitorização (verde), Vigilância (amarelo), Alerta (laranja), Prontidão (vermelho) ============
-   Calculada para as próximas 24 h, 24–48 h e 48–72 h, para chuva e vento e para incêndios rurais. É uma proposta: o nível
+   Calculada para as próximas 24 h, 24–48 h e 48–72 h, para precipitação, vento e vaga de frio e para incêndios rurais e onda de calor. É uma proposta: o nível
    é decidido pelo CorMPC. Os limiares estão em CFG.PROP e devem ser afinados com o histórico de ocorrências. */
 const PN=[['Monitorização','#22c55e','#052e16'],['Vigilância','#facc15','#3b2f00'],['Alerta','#f97316','#1c0a00'],['Prontidão','#ef4444','#fff']];
 const lvl=(v,a,b,c)=>v>=c?3:v>=b?2:v>=a?1:0; // valor face aos limiares de Vigilância, Alerta e Prontidão
@@ -1434,7 +1434,7 @@ function desenharVig(){
 function desenharProp(){
   const e=$('propTab');if(!e)return;const J=['Próximas 24 h','24 a 48 h','48 a 72 h'];
   const linha=(nome,f)=>`<tr><th style="text-align:left">${nome}</th>${[0,1,2].map(w=>{const r=f(w);return r?`<td>${pnChip(r.n)}<div class="pnMot">${r.mot.length?esc(r.mot.join(' · ')):'sem indicadores acima dos limiares'}</div></td>`:'<td class="pnMot">a carregar…</td>'}).join('')}</tr>`;
-  e.innerHTML=`<tr><th></th>${J.map(j=>`<th>${j}</th>`).join('')}</tr>`+linha('Chuva e vento',propChuva)+linha('Incêndios rurais',propInc);
+  e.innerHTML=`<tr><th></th>${J.map(j=>`<th>${j}</th>`).join('')}</tr>`+linha('Precipitação, Vento e Vaga de Frio',propChuva)+linha('Incêndios Rurais e Onda de Calor',propInc);
   try{munMarca()}catch(x){}try{desenharVig()}catch(x){}
   const sec=irSecura();$('propSec').innerHTML=sec?`Secura acumulada: <b>${sec.seco}</b> dia(s) seguido(s) sem chuva · <b>${sec.noites}</b> noite(s) seguida(s) com humidade máxima abaixo de ${CFG.PROP.inc.noiteHR} %${sec.completo?'':' (histórico incompleto)'}.`:'';
 }
@@ -2211,10 +2211,11 @@ function desenharKpis(){
   const av=avisosRel(),avT=av.filter(a=>/precipita|vento|trovoada/i.test(a.tipo||''));
   if(C){const X=C.blocos,a24=sum(X.slice(0,4).map(valChuva)),rmax=Math.max(...X.slice(0,8).map(x=>x.raj90));
     let cau='';if(S.rio&&S.rio.daily){const r=S.rio.daily.river_discharge;cau=` · caudal pico <b>${Math.max(...r).toFixed(1)}</b> m³/s`}
-    h+=cel('Chuva e vento',`${a24.toFixed(0)} mm <span style="font-size:13px">em 24 h</span>`,`rajada máx. <b>${rmax.toFixed(0)}</b> km/h (48 h) · chuva 48 h <b>${(S.cen==='p90'?C.total48.p90:C.total48.cons).toFixed(0)}</b> mm${cau} · avisos chuva/vento/trovoada: <b>${avT.length}</b>`,'','cheias',N.cheias,true);
-  } else h+=cel('Chuva e vento','…','a carregar modelos','', 'cheias');
+    const T4=X.slice(0,4),tmn=Math.min(...T4.map(x=>x.tmin).filter(v=>v!=null)),tmx=Math.max(...T4.map(x=>x.tmax).filter(v=>v!=null)),tOk=isFinite(tmn)&&isFinite(tmx);
+    h+=cel('Precipitação, Vento e Vaga de Frio',`${a24.toFixed(0)} mm <span style="font-size:13px">em 24 h</span>`,`${tOk?`T mín. <b${tmn<=0?' style="color:#60a5fa"':''}>${tmn.toFixed(0)}</b> °C · T máx. <b>${tmx.toFixed(0)}</b> °C (24 h) · `:''}rajada máx. <b>${rmax.toFixed(0)}</b> km/h (48 h) · chuva 48 h <b>${(S.cen==='p90'?C.total48.p90:C.total48.cons).toFixed(0)}</b> mm${cau} · avisos chuva/vento/trovoada: <b>${avT.length}</b>`,'','cheias',N.cheias,true);
+  } else h+=cel('Precipitação, Vento e Vaga de Frio','…','a carregar modelos','', 'cheias');
   {const r=IR.rcm||[],nm=v=>RCM_NIV[v]?RCM_NIV[v][0]:'–',x=IR.r24;
-   h+=cel('Incêndios rurais',`<span style="font-size:17px">${r[0]?'Risco '+nm(r[0]):'Risco …'}</span>`,
+   h+=cel('Incêndios Rurais e Onda de Calor',`<span style="font-size:17px">${r[0]?'Risco '+nm(r[0]):'Risco …'}</span>`,
      `amanhã <b>${nm(r[1])}</b> (IPMA)${x?` · 24 h: HR mín <b>${x.hr.toFixed(0)}</b> % · vento máx <b>${x.v.toFixed(0)}</b> km/h · T máx <b>${x.t.toFixed(0)}</b> °C${x.r30?' · <b style="color:#f87171">regra dos 30</b>':''}`:''}`,'','incendios',N.incendios,true)}
   k.innerHTML=h;
   k.querySelectorAll('.kpi.tema').forEach(e=>{e.onclick=()=>temaAbre(e.dataset.tema);e.onkeydown=ev=>{if(ev.key==='Enter')temaAbre(e.dataset.tema)}});
@@ -2540,7 +2541,7 @@ function relEmail(d,o){
   if(d.anepc&&sx(o,'anepc')){L.push(`Estados de prontidão ANEPC/CCOSR: ${anTexto(d.anepc)}${d.anepc.orig?' · '+d.anepc.orig:''}.`,'')}
   if(d.contr&&sx(o,'contr')){L.push(`Esta previsão incorpora a previsão dedicada de ${d.contr.nome}${d.contr.emitida?' (emitida em '+d.contr.emitida+')':''}.`,'')}
   const cc=relCcom(d,o);if(cc){L.push('Informação CCOM:');cc.forEach(l=>L.push(l));L.push('')}
-  if(sx(o,'sit')&&siAtivas().length){falta(40);sec('Situações em acompanhamento');y=pdfSituacoes(doc,y,M)}
+  if(sx(o,'sit')&&siAtivas().length){L.push('Situações em acompanhamento:');siAtivas().forEach(x=>{const a=siAlertas(x);L.push(`• ${x.titulo}${x.freguesia?' ('+x.freguesia+')':''}: risco ${String(x.risco||'-').toLowerCase()}, ${String(x.estado||'').toLowerCase()}${a.pend?`, ${a.pend} ação(ões) pendente(s)`:''}.`)});L.push('')}
   if(sx(o,'efeitos')){const l=ft(o,'efeitos',relEfeitos(d,n));if(l.length){L.push('Efeitos expectáveis:');l.forEach(x=>L.push('• '+x));L.push('')}}
   if(sx(o,'medG')){const l=ft(o,'medG',relMedGerais(n));if(l.length){L.push('Medidas recomendadas:');l.forEach(x=>L.push('• '+x));L.push('')}}
   if(sx(o,'medE')){const l=ft(o,'medE',relMedEnt(n));if(l.length){L.push('Mobilização de meios e recursos (entidades):');l.forEach(x=>L.push('• '+x));L.push('')}}
@@ -2765,6 +2766,7 @@ function relPdf(d,o){
         foot:[[san('Total'),'',String(D.length),String(tm),(()=>{const v=D.map(hNum).filter(z=>z!=null);return v.length?san(hTxt(v.reduce((a,b)=>a+b,0))):'-'})()]],footStyles:{fillColor:[226,232,240],textColor:[30,41,59],fontStyle:'bold'},
         columnStyles:{0:{cellWidth:26},2:{cellWidth:28,halign:'center'},3:{cellWidth:26,halign:'center'},4:{cellWidth:24,halign:'center'}}});
       y=doc.lastAutoTable.finalY+4}}
+  if(sx(o,'sit')&&siAtivas().length){falta(40);sec('Situações em acompanhamento');y=pdfSituacoes(doc,y,M)}
   if(sx(o,'efeitos')){const l=ft(o,'efeitos',relEfeitos(d,n));if(l.length){sec('Efeitos expectáveis');l.forEach(m=>par(m,true))}}
   if(sx(o,'medG')){const l=ft(o,'medG',relMedGerais(n));if(l.length){sec('Medidas recomendadas');l.forEach(m=>par(m,true))}}
   if(sx(o,'medE')){const l=ft(o,'medE',relMedEnt(n));if(l.length){sec('Mobilização de meios e recursos (entidades)');l.forEach(m=>par(m,true))}}
@@ -2887,7 +2889,8 @@ function relMapa(doc,d,x0,y0,W,Hmax,falta){
   doc.setTextColor(30,41,59);return h+7}
 /* ---------- interface ---------- */
 function relRefrescar(manterTexto){
-  clearTimeout(REL.t);REL.t=setTimeout(()=>{
+  clearTimeout(REL.t);REL.t=setTimeout(()=>{try{relRefrescar0(manterTexto)}catch(e){console.error(e);$('relAviso').textContent='Erro ao atualizar o relatório: '+e.message}},250)}
+function relRefrescar0(manterTexto){{
     const d=relDados(),av=$('relAviso');if(!d){av.textContent='Os dados da previsão ainda estão a carregar. Tente daqui a pouco.';return}
     REL.d=d;const o=relOpc(),n=relNivel(d,o);
     $('relNivelAuto').textContent=`automático: ${NOMEN[d.nivAuto]}`;numMostrar();relItens(d,n,o);
@@ -2895,7 +2898,7 @@ function relRefrescar(manterTexto){
     if(!REL.editado||!manterTexto)$('relCorpo').value=relEmail(d,o);
     try{const doc=relPdf(d,o);REL.pdf=doc.output('blob');if(REL.url)URL.revokeObjectURL(REL.url);REL.url=URL.createObjectURL(REL.pdf);$('relPdf').src=REL.url;av.textContent='';$('relAbrir').href=REL.url}
     catch(e){REL.pdf=null;av.textContent='Não foi possível gerar o PDF: '+e.message}
-  },250)}
+  }}
 function abrirRelatorio(){
   try{$('relAssin').value=localStorage.getItem('smpc_assin')||'Com os melhores cumprimentos,\n\nServiço Municipal de Proteção Civil\nCâmara Municipal de Braga\nT: 253 20 28 61 | protecao.civil@cm-braga.pt'}catch(e){}
   $('relMsg').textContent='';REL.editado=false;$('relPerL').style.display=$('relCcom').value==='ativo'?'grid':'none';
@@ -3263,10 +3266,13 @@ function siAtivas(){return SI.L.filter(s=>s.estado!=='Encerrada').sort((a,b)=>SI
 function siAlertas(s){const h=siHoje(),A=siAcoes(s.id).filter(a=>!['Concluída','Cancelada'].includes(a.estado));return{pend:A.length,atras:A.filter(a=>a.prazo&&a.prazo<h).length,rev:!!(s.proxima_revisao&&s.proxima_revisao<=h)}}
 const siData=d=>d?`${rpDM(d)}/${String(d).slice(0,4)}`:'-';
 const siTam=b=>!b?'':+b>1048576?(+b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(+b/1024))+' kB';
+// datas escritas diretamente na folha chegam como texto do tipo "Fri Feb 13 2026 …": passam a AAAA-MM-DD (e hora, quando há)
+function siNorm(L,dias,horas){const f=(v,h)=>{if(!v||/^\d{4}-\d{2}-\d{2}/.test(v))return v;const d=new Date(v);if(isNaN(d))return v;const x=localNaive(d);return h?x.slice(0,16):x.slice(0,10)};
+  return (L||[]).map(o=>{dias.forEach(k=>{if(k in o)o[k]=f(o[k],0)});horas.forEach(k=>{if(k in o)o[k]=f(o[k],1)});return o})}
 async function siCarregar(){if(!siPode())return;
   try{const j=await authPost({acao:'si_lista',t:AUTH.s.t});
     if(!j||!j.ok){SI.erro=j&&j.erro==='sem_acesso'?'Esta conta não tem acesso às situações.':j&&j.erro==='sessao'?'Sessão terminada.':'O Situacoes.gs ainda não está instalado no Apps Script.'}
-    else Object.assign(SI,{L:j.situacoes||[],A:j.acoes||[],D:j.diario||[],X:j.anexos||[],cfg:j.cfg,edita:!!j.edita,apaga:!!j.apaga,ok:true,erro:''})}
+    else Object.assign(SI,{L:siNorm(j.situacoes,['inicio','proxima_revisao'],[]),A:siNorm(j.acoes,['prazo'],[]),D:siNorm(j.diario,[],['data']),X:siNorm(j.anexos,['data_doc'],['criado_em']),cfg:j.cfg,edita:!!j.edita,apaga:!!j.apaga,ok:true,erro:''})}
   catch(e){SI.erro='Sem ligação ao servidor.'}
   siBotao();siMapaPrincipal();siFaixa();if($('siOv').classList.contains('on'))siDesenha()}
 function siBotao(){const b=$('btnSi');if(!b)return;b.classList.toggle('semAcesso',!siPode());const L=siAtivas(),al=L.some(s=>{const a=siAlertas(s);return a.atras||a.rev})||siAvisosAtivos().length>0;
@@ -3308,6 +3314,7 @@ function siPontoMapa(voa){if(!SI.mapa)return;const la=parseFloat($('siLat').valu
   if(voa)SI.ci?SI.mapa.fitBounds(SI.ci.getBounds(),{maxZoom:17}):SI.mapa.setView([la,lo],16)}
 async function siGrava(){const r={id:SI.sel||'',titulo:$('siTitulo').value,tipo:$('siTipo').value,risco:$('siRisco').value,estado:$('siEstado').value,inicio:$('siInicio').value,proxima_revisao:$('siRev').value,
   responsavel:$('siResp').value,local:$('siLocal').value,freguesia:$('siFreg').value,raio:$('siRaio').value,lat:$('siLat').value,lon:$('siLon').value,descricao:$('siDesc').value,medidas:$('siMed').value};
+  if(SI.sel&&$('siCrit').style.display!=='none')r.criterios=JSON.stringify(siCritLer()); // o botão Gravar da ficha também grava os avisos
   $('siMsg').textContent='A gravar…';try{const j=await authPost({acao:'si_gravar',t:AUTH.s.t,r});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');SI.sel=j.id;await siCarregar();$('siMsg').textContent='Gravado.'}catch(e){$('siMsg').textContent='Não gravou: '+e.message}}
 async function siApaga(){const s=SI.L.find(x=>x.id===SI.sel);if(!s||!confirm(`Apagar a situação "${s.titulo}", com as ações, o diário e os anexos? Não se pode desfazer.`))return;
   try{const j=await authPost({acao:'si_apagar',t:AUTH.s.t,id:s.id});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');SI.sel=null;await siCarregar()}catch(e){$('siMsg').textContent='Não apagou: '+e.message}}
@@ -3753,7 +3760,7 @@ function bfTBarr(){const E=(BARR.d&&BARR.d.estacoes)||[];if(!E.length)return nul
 function bfTSis(){if(!SIS.dados)return null;const L=sis7();
   return{h:['Data','Mag.','Dist.','Região'],num:[1,2],R:L.length?L.map(x=>{const t=sisLocal(x.t);return[`${rpDM(t)} ${t.slice(11,16)}`,x.mag!=null&&x.mag>=3?bfCel(sisTxtMag(x),'#fecaca'):sisTxtMag(x),Math.round(x.km)+' km',x.reg+(x.sentido?' (sentido)':'')]}):[['Sem sismos','-','-','-']]}}
 function bfTMun(){if(!(S.calc&&S.calc['Braga (centro)']))return null;const g=(f,w)=>{try{const r=f(w);return r?r.n:null}catch(e){return null}};
-  const c=n=>n==null?'-':bfCel(PN[n][0],PN[n][1],PN[n][2]),L=[['Chuva e vento',g(propChuva,0),g(propChuva,1)],['Incêndios rurais',g(propInc,0),g(propInc,1)]];
+  const c=n=>n==null?'-':bfCel(PN[n][0],PN[n][1],PN[n][2]),L=[['Precipitação, Vento e Vaga de Frio',g(propChuva,0),g(propChuva,1)],['Incêndios Rurais e Onda de Calor',g(propInc,0),g(propInc,1)]];
   const mx=Math.max(0,...L.flatMap(r=>[r[1],r[2]]).filter(v=>v!=null));
   return{h:['Risco','Hoje','Amanhã'],num:[1,2],R:L.map(r=>[r[0],c(r[1]),c(r[2])]),foot:['Estado recomendado (48 h)',c(mx),''],nota:'Proposta do painel; a validar pelo CorMPC.'}}
 const AN_COR={N:['#f8fafc','#0f172a'],I:['#c0c0c0','#0f172a'],II:['#808080','#fff'],III:['#404040','#fff'],IV:['#000000','#fff'],X:['#e2e8f0','#475569']};
