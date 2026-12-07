@@ -262,6 +262,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #siAvisos{display:grid;gap:6px;margin:0 0 10px}.siAvI{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border:2px solid;border-radius:10px;padding:8px 12px;background:#1c1917;cursor:pointer;font-size:12.5px;color:#e7e5e4}.siAvI>b{color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;white-space:nowrap}.siAvI span{color:#fde68a}.siAvI small{color:#a8a29e;font-size:10.5px}
 #siBox .siCrN{border:1px solid #334155;border-left:5px solid;border-radius:7px;padding:6px 8px;margin:0 0 6px;display:grid;gap:5px}#siBox .siCrL{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr 1fr;gap:5px;align-items:end}#siBox .siCrL .nm{font-weight:700}
 @media(max-width:800px){#siBox .siCrL{grid-template-columns:1fr 1fr}}
+#relSitOpc .rsit{border:1px solid #334155;border-radius:7px;padding:5px 7px;margin:4px 0;display:grid;gap:4px}#relSitOpc .rsitp{display:flex;flex-wrap:wrap;gap:2px 10px;margin-left:20px}#relSitOpc .rsitt{display:grid;gap:2px;font-size:10.5px;color:#94a3b8;margin-left:20px}#relSitOpc textarea{font-size:11px;width:100%}
 #bfApr{position:fixed;inset:0;z-index:2147483000;background:#0b1220;color:#e2e8f0;display:none;flex-direction:column}#bfApr.on{display:flex}#bfApr .sl{flex:1;overflow:auto;padding:3vh 5vw;display:none}#bfApr .sl.on{display:block}
 #bfApr h1{font-size:4.2vh;margin:0 0 2.4vh;color:#fbbf24}#bfApr h2{font-size:3vh;margin:2vh 0 1vh;color:#93c5fd}#bfApr p,#bfApr li,#bfApr td,#bfApr th{font-size:2.3vh;line-height:1.45}#bfApr table{border-collapse:collapse;width:100%}#bfApr td,#bfApr th{border-bottom:1px solid #1e293b;padding:.6vh 1vw;text-align:left}#bfApr th{color:#94a3b8;font-weight:600}
 #bfApr .kp{display:flex;gap:2vw;flex-wrap:wrap;margin:1vh 0 2vh}#bfApr .kp div{background:#0f1b30;border:1px solid #1e3a5f;border-radius:1.2vh;padding:1.6vh 2vw;min-width:14vw;text-align:center}#bfApr .kp b{display:block;font-size:6vh;color:#fbbf24}#bfApr .kp span{font-size:2vh;color:#94a3b8}
@@ -2512,13 +2513,14 @@ function relAtualiza(d,o){
   const t=new Date(d.agora.getTime()+o.at*3600e3),f=new Intl.DateTimeFormat('pt-PT',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(t).replace(',','');
   return`Previsão de atualização desta informação: dentro de ${o.at} horas (até ${f.replace(' ',', às ')}), ou antes, se a situação o justificar.`}
 const REL_SECS=[['prev7','Gráfico: previsão para os próximos 7 dias'],['nivel','Caixa do nível recomendado'],['gsem','Gráfico: semáforo por blocos'],['gchuva','Gráfico: chuva por bloco'],['graj','Gráfico: rajada máxima'],['grio','Gráfico: caudal modelado'],['resumo','Mensagem-chave',1],['ccom','Informação CCOM',1],['atual','Previsão de atualização da informação'],['anepc','Estados de prontidão ANEPC / CCOSR'],['contr','Previsão dedicada contratada'],['blocos','Tabela de previsão por blocos'],['critP','Nota dos critérios (por baixo da tabela)'],['avisos','Avisos IPMA'],['freg','Mapa e freguesias a vigiar'],['oc','Ocorrências em curso',1],['oc7','Ocorrências dos últimos 7 dias e relevantes',1],['oc7s','Ocorrências do SMPC nos últimos 7 dias (por dia e tipologia)'],['barr','Barragens do Cávado (SVARH)'],['sis','Sismos dos últimos 7 dias (mapa e quadro)'],['sit','Situações em acompanhamento (ficha-resumo)'],['efeitos','Efeitos expectáveis',1],['medG','Medidas recomendadas',1],['medE','Mobilização de meios e recursos (entidades)',1],['fontes','Rodapé: linha de fontes'],['contacto','Rodapé: morada e contacto']];
-const REL_LST={sel:{},ex:new Set(),ed:{}};
-try{const j=JSON.parse(localStorage.getItem('smpc_rel_sel')||'null');if(j){REL_LST.sel=j.sel||{};REL_LST.ex=new Set(j.ex||[])}}catch(e){}
+const REL_LST={sel:{},ex:new Set(),ed:{},si:{}};
+try{const j=JSON.parse(localStorage.getItem('smpc_rel_sel')||'null');if(j){REL_LST.sel=j.sel||{};REL_LST.ex=new Set(j.ex||[]);REL_LST.si=j.si||{}}}catch(e){}
 const sx=(o,k)=>!o.s||o.s[k]!==false;
 const ft=(o,k,a)=>a.filter(t=>!o.ex||!o.ex.has(k+'|'+t)).map(t=>(o.ed&&o.ed[k+'|'+t]!=null&&o.ed[k+'|'+t].trim()!=='')?o.ed[k+'|'+t].trim():t);
-function relSelGrava(){try{localStorage.setItem('smpc_rel_sel',JSON.stringify({sel:REL_LST.sel,ex:[...REL_LST.ex]}))}catch(e){}}
+function relSelGrava(){try{localStorage.setItem('smpc_rel_sel',JSON.stringify({sel:REL_LST.sel,ex:[...REL_LST.ex],si:REL_LST.si}))}catch(e){}}
 function relSecsInit(){const el=$('relSecs');if(el.dataset.ok)return;el.dataset.ok=1;
-  el.innerHTML=REL_SECS.map(([k,t,it])=>`<div><label class="rs"><input type="checkbox" data-k="${k}" ${REL_LST.sel[k]===false?'':'checked'}> ${esc(t)}</label>${it?`<details><summary>escolher e editar linhas</summary><div class="ritems" data-k="${k}"></div></details>`:''}</div>`).join('');
+  el.innerHTML=REL_SECS.map(([k,t,it])=>`<div><label class="rs"><input type="checkbox" data-k="${k}" ${REL_LST.sel[k]===false?'':'checked'}> ${esc(t)}</label>${it?`<details><summary>escolher e editar linhas</summary><div class="ritems" data-k="${k}"></div></details>`:''}${k==='sit'?'<details><summary>escolher e editar as fichas</summary><div id="relSitOpc"></div></details>':''}</div>`).join('');
+  relSitLigar();
   el.onchange=e=>{const t=e.target;if(t.dataset.item){const key=t.dataset.item+'|'+t.dataset.t;if(t.checked)REL_LST.ex.delete(key);else REL_LST.ex.add(key)}else if(t.dataset.k)REL_LST.sel[t.dataset.k]=t.checked;relSelGrava();relRefrescar(false)};
   let edT=null;el.oninput=e=>{const t=e.target;if(!t.dataset.ed)return;const key=t.dataset.ed+'|'+t.dataset.t;if(t.value.trim()===''||t.value===t.dataset.t)delete REL_LST.ed[key];else REL_LST.ed[key]=t.value;clearTimeout(edT);edT=setTimeout(()=>relRefrescar(false),500)};
   $('relRepor').onclick=()=>{REL_LST.ed={};el.querySelectorAll('.ritems').forEach(c=>{c.dataset.h=''});relRefrescar(false)};
@@ -2528,7 +2530,7 @@ function relItens(d,n,o){const m={resumo:relResumo(d),ccom:relCcomRaw(d,o),efeit
   Object.entries(m).forEach(([k,arr])=>{const c=document.querySelector(`#relSecs .ritems[data-k="${k}"]`);if(!c)return;
     const h=arr.map(t=>`<div class="ri"><input type="checkbox" data-item="${k}" data-t="${esc(t)}" ${REL_LST.ex.has(k+'|'+t)?'':'checked'}><textarea class="rt" data-ed="${k}" data-t="${esc(t)}" rows="${Math.max(2,Math.ceil(t.length/46))}" spellcheck="true">${esc(REL_LST.ed[k+'|'+t]!=null?REL_LST.ed[k+'|'+t]:t)}</textarea></div>`).join('');
     if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h}})}
-function relOpc(){return{s:Object.assign({},REL_LST.sel),ex:REL_LST.ex,ed:REL_LST.ed,n:+$('relNivel').value<0?null:+$('relNivel').value,ccom:$('relCcom').value,per:$('relCcomPer').value.trim(),nota:$('relNota').value.trim(),at:+$('relAtual').value,g:$('relGrupo').value,num:null}}
+function relOpc(){return{s:Object.assign({},REL_LST.sel),ex:REL_LST.ex,ed:REL_LST.ed,n:+$('relNivel').value<0?null:+$('relNivel').value,ccom:$('relCcom').value,per:$('relCcomPer').value.trim(),nota:$('relNota').value.trim(),at:+$('relAtual').value,g:$('relGrupo').value,si:REL_LST.si,num:null}}
 function relNivel(d,o){return o.n==null?d.nivAuto:o.n}
 function relAssunto(d,n){
   const p=d.periodos.find(q=>q.n===d.nivAuto)||d.periodos[0];let dest='sem períodos de atenção previstos';
@@ -2541,7 +2543,7 @@ function relEmail(d,o){
   if(d.anepc&&sx(o,'anepc')){L.push(`Estados de prontidão ANEPC/CCOSR: ${anTexto(d.anepc)}${d.anepc.orig?' · '+d.anepc.orig:''}.`,'')}
   if(d.contr&&sx(o,'contr')){L.push(`Esta previsão incorpora a previsão dedicada de ${d.contr.nome}${d.contr.emitida?' (emitida em '+d.contr.emitida+')':''}.`,'')}
   const cc=relCcom(d,o);if(cc){L.push('Informação CCOM:');cc.forEach(l=>L.push(l));L.push('')}
-  if(sx(o,'sit')&&siAtivas().length){L.push('Situações em acompanhamento:');siAtivas().forEach(x=>{const a=siAlertas(x);L.push(`• ${x.titulo}${x.freguesia?' ('+x.freguesia+')':''}: risco ${String(x.risco||'-').toLowerCase()}, ${String(x.estado||'').toLowerCase()}${a.pend?`, ${a.pend} ação(ões) pendente(s)`:''}.`)});L.push('')}
+  if(sx(o,'sit')&&siAtivas().length){L.push('Situações em acompanhamento:');siAtivas().filter(x=>!(o.si&&o.si[x.id]&&o.si[x.id].off)).forEach(x=>{const a=siAlertas(x);L.push(`• ${x.titulo}${x.freguesia?' ('+x.freguesia+')':''}: risco ${String(x.risco||'-').toLowerCase()}, ${String(x.estado||'').toLowerCase()}${a.pend?`, ${a.pend} ação(ões) pendente(s)`:''}.`)});L.push('')}
   if(sx(o,'efeitos')){const l=ft(o,'efeitos',relEfeitos(d,n));if(l.length){L.push('Efeitos expectáveis:');l.forEach(x=>L.push('• '+x));L.push('')}}
   if(sx(o,'medG')){const l=ft(o,'medG',relMedGerais(n));if(l.length){L.push('Medidas recomendadas:');l.forEach(x=>L.push('• '+x));L.push('')}}
   if(sx(o,'medE')){const l=ft(o,'medE',relMedEnt(n));if(l.length){L.push('Mobilização de meios e recursos (entidades):');l.forEach(x=>L.push('• '+x));L.push('')}}
@@ -2766,7 +2768,7 @@ function relPdf(d,o){
         foot:[[san('Total'),'',String(D.length),String(tm),(()=>{const v=D.map(hNum).filter(z=>z!=null);return v.length?san(hTxt(v.reduce((a,b)=>a+b,0))):'-'})()]],footStyles:{fillColor:[226,232,240],textColor:[30,41,59],fontStyle:'bold'},
         columnStyles:{0:{cellWidth:26},2:{cellWidth:28,halign:'center'},3:{cellWidth:26,halign:'center'},4:{cellWidth:24,halign:'center'}}});
       y=doc.lastAutoTable.finalY+4}}
-  if(sx(o,'sit')&&siAtivas().length){falta(40);sec('Situações em acompanhamento');y=pdfSituacoes(doc,y,M)}
+  if(sx(o,'sit')&&siAtivas().some(x=>!(o.si&&o.si[x.id]&&o.si[x.id].off))){falta(40);sec('Situações em acompanhamento');y=pdfSituacoes(doc,y,M,o.si)}
   if(sx(o,'efeitos')){const l=ft(o,'efeitos',relEfeitos(d,n));if(l.length){sec('Efeitos expectáveis');l.forEach(m=>par(m,true))}}
   if(sx(o,'medG')){const l=ft(o,'medG',relMedGerais(n));if(l.length){sec('Medidas recomendadas');l.forEach(m=>par(m,true))}}
   if(sx(o,'medE')){const l=ft(o,'medE',relMedEnt(n));if(l.length){sec('Mobilização de meios e recursos (entidades)');l.forEach(m=>par(m,true))}}
@@ -2893,7 +2895,7 @@ function relRefrescar(manterTexto){
 function relRefrescar0(manterTexto){{
     const d=relDados(),av=$('relAviso');if(!d){av.textContent='Os dados da previsão ainda estão a carregar. Tente daqui a pouco.';return}
     REL.d=d;const o=relOpc(),n=relNivel(d,o);
-    $('relNivelAuto').textContent=`automático: ${NOMEN[d.nivAuto]}`;numMostrar();relItens(d,n,o);
+    $('relNivelAuto').textContent=`automático: ${NOMEN[d.nivAuto]}`;numMostrar();relItens(d,n,o);relSitOpc();
     $('relAssunto').value=relAssunto(d,n);
     if(!REL.editado||!manterTexto)$('relCorpo').value=relEmail(d,o);
     try{const doc=relPdf(d,o);REL.pdf=doc.output('blob');if(REL.url)URL.revokeObjectURL(REL.url);REL.url=URL.createObjectURL(REL.pdf);$('relPdf').src=REL.url;av.textContent='';$('relAbrir').href=REL.url}
@@ -3380,16 +3382,31 @@ async function siCritGrava(avaliar){const s=SI.L.find(x=>x.id===SI.sel);if(!s)re
     await siCarregar();$('siCrMsg').textContent=avaliar?'Gravado e avaliado.':'Gravado. A avaliação automática corre de hora a hora.'}catch(e){$('siCrMsg').textContent='Erro: '+e.message}}
 // ---- relatórios: ficha-resumo das situações ativas e em monitorização (CCOM semanal, VP, briefing)
 const SI_RGB={'Baixo':[22,163,74],'Moderado':[202,138,4],'Elevado':[234,88,12],'Muito elevado':[185,28,28]};
-function pdfSituacoes(doc,y,M){const W=doc.internal.pageSize.getWidth(),CW=W-2*M,INK=[30,41,59],h=siHoje(),RED={textColor:[185,28,28],fontStyle:'bold'};
+// ---- relatório: escolher e editar as fichas das situações (só para o relatório; a ficha não muda)
+const REL_SIT_P=[['desc','Situação'],['med','Medidas em vigor'],['ult','Última atualização'],['ac','Ações pendentes'],['an','Lista de anexos']];
+function relSitOrig(s,k){if(k==='desc')return s.descricao||'';if(k==='med')return s.medidas||'';if(k==='ult'){const u=siDiario(s.id)[0];return u?`${rpDM(u.data)} ${String(u.data).slice(11,16)}${u.autor?' ('+u.autor+')':''}: ${u.texto}`:''}return ''}
+function relSitTxt(s,k,P){const o=relSitOrig(s,k),e=P&&P.ed&&P.ed[k];return e&&e.o===o?e.v:o}
+function relSitOpc(){const el=$('relSitOpc');if(!el)return;const L=siAtivas();
+  const h=L.length?L.map(s=>{const P=REL_LST.si[s.id]||{},on=k=>!(P.p&&P.p[k]===false);return`<div class="rsit" data-id="${esc(s.id)}"><label class="rs"><input type="checkbox" data-si="off" ${P.off?'':'checked'}> <b>${esc(s.titulo)}</b></label>
+    <div class="rsitp">${REL_SIT_P.map(([k,t])=>`<label class="ro"><input type="checkbox" data-si="p" data-p="${k}" ${on(k)?'checked':''}> ${t}</label>`).join('')}</div>
+    ${['desc','med','ult'].map(k=>relSitOrig(s,k)?`<label class="rsitt">${REL_SIT_P.find(x=>x[0]===k)[1]}<textarea data-si="ed" data-p="${k}" rows="${Math.max(2,Math.ceil(relSitTxt(s,k,P).length/46))}">${esc(relSitTxt(s,k,P))}</textarea></label>`:'').join('')}</div>`}).join(''):'<p class="rn">Sem situações ativas ou em monitorização.</p>';
+  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
+function relSitLigar(){const el=$('relSitOpc');if(!el)return;let t=null;
+  const P=e=>{const id=e.closest('.rsit').dataset.id;return REL_LST.si[id]=REL_LST.si[id]||{}};
+  el.addEventListener('change',e=>{const x=e.target;if(!x.dataset.si)return;e.stopPropagation();const p=P(x);
+    if(x.dataset.si==='off')p.off=!x.checked;else if(x.dataset.si==='p'){p.p=p.p||{};if(x.checked)delete p.p[x.dataset.p];else p.p[x.dataset.p]=false}else return;relSelGrava();relRefrescar(false)});
+  el.addEventListener('input',e=>{const x=e.target;if(x.dataset.si!=='ed')return;e.stopPropagation();const p=P(x),s=SI.L.find(z=>z.id===x.closest('.rsit').dataset.id);if(!s)return;
+    const o=relSitOrig(s,x.dataset.p);p.ed=p.ed||{};if(x.value===o||!x.value.trim())delete p.ed[x.dataset.p];else p.ed[x.dataset.p]={o,v:x.value};clearTimeout(t);t=setTimeout(()=>{relSelGrava();relRefrescar(false)},500)})}
+function pdfSituacoes(doc,y,M,opc){const W=doc.internal.pageSize.getWidth(),CW=W-2*M,INK=[30,41,59],h=siHoje(),RED={textColor:[185,28,28],fontStyle:'bold'};opc=opc||{};
   const st={font:'helvetica',fontSize:8.2,cellPadding:1.3,textColor:INK,lineColor:[203,213,225],lineWidth:.2,valign:'top'},mg={left:M,right:M,top:16};
-  siAtivas().forEach(s=>{const ult=siDiario(s.id)[0],A=siAcoes(s.id).filter(a=>!['Concluída','Cancelada'].includes(a.estado)),X=siAnexos(s.id);
+  siAtivas().forEach(s=>{const P=opc[s.id]||{};if(P.off)return;const on=k=>!(P.p&&P.p[k]===false),tx=k=>relSitTxt(s,k,P);const ult=siDiario(s.id)[0],A=on('ac')?siAcoes(s.id).filter(a=>!['Concluída','Cancelada'].includes(a.estado)):[],X=on('an')?siAnexos(s.id):[];
     const body=[['Local',san([s.local,s.freguesia].filter(Boolean).join(', ')||'-'),'Estado',san(s.estado||'-')],
       ['Tipo',san(s.tipo||'-'),'Próxima revisão',{content:siData(s.proxima_revisao),styles:s.proxima_revisao&&s.proxima_revisao<=h?RED:{}}],
       ['Desde',siData(s.inicio),'Responsável',san(s.responsavel||'-')]];
     if(+s.raio)body[0][1]=san(`${body[0][1]} (zona de ${s.raio} m)`);
-    if(s.descricao)body.push(['Situação',{content:san(s.descricao),colSpan:3}]);
-    if(s.medidas)body.push(['Medidas em vigor',{content:san(s.medidas),colSpan:3}]);
-    if(ult)body.push(['Última atualização',{content:san(`${rpDM(ult.data)} ${String(ult.data).slice(11,16)}${ult.autor?' ('+ult.autor+')':''}: ${ult.texto}`),colSpan:3}]);
+    if(on('desc')&&tx('desc'))body.push(['Situação',{content:san(tx('desc')),colSpan:3}]);
+    if(on('med')&&tx('med'))body.push(['Medidas em vigor',{content:san(tx('med')),colSpan:3}]);
+    if(on('ult')&&tx('ult'))body.push(['Última atualização',{content:san(tx('ult')),colSpan:3}]);
     if(y>250){doc.addPage();y=16}
     doc.autoTable({startY:y,margin:mg,theme:'grid',styles:st,rowPageBreak:'avoid',
       head:[[{content:san(`${s.titulo}  ·  risco ${String(s.risco||'-').toLowerCase()}`),colSpan:4,styles:{fillColor:SI_RGB[s.risco]||[71,85,105],textColor:255,fontStyle:'bold',fontSize:9.2}}]],body,
