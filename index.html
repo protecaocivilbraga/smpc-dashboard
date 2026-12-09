@@ -2290,9 +2290,13 @@ function desenharAvisos(){
   const av=avisosOrd();
   $('avisos').innerHTML=av.length?av.map(a=>`<div class="aviso ${a.nivel}"><b>${esc(a.tipo)} · ${{yellow:'amarelo',orange:'laranja',red:'vermelho'}[a.nivel]||a.nivel}</b> <span class="mono" style="color:${avVigor(a)?'#fca5a5':'#fcd34d'}">${avVigor(a)?'EM VIGOR':'PREVISTO'}</span><br>${esc(a.texto)}<br><span class="mono" style="color:#94a3b8">${a.inicio.slice(8,10)}/${a.inicio.slice(5,7)} ${a.inicio.slice(11,16)} → ${a.fim.slice(8,10)}/${a.fim.slice(5,7)} ${a.fim.slice(11,16)}</span></div>`).join(''):(S.avisosOK?'<div class="vazio">Sem avisos IPMA para Braga (excluída a agitação marítima).</div>':'<div class="vazio">A carregar…</div>');
 }
-function ocInundacao(nomeFreg){
-  const k=norm(nomeFreg);const todas=S.ifp.filter(o=>!/encerrad/i.test(o.estado||'')).map(o=>({natureza:o.natureza||'',freguesia:freguesiaDe(o)}));
-  return todas.some(o=>/inunda|cheia|galeria|[aá]gua/i.test(o.natureza)&&norm(o.freguesia||'')&&(k.includes(norm(o.freguesia))||norm(o.freguesia).includes(k)))
+/* Ocorrências em curso que contam como inundação: só naturezas ligadas a água pluvial ou de cheia.
+   Roturas de conduta, abastecimento e fugas de água não contam (não dependem da chuva). */
+const OC_INUND=/inunda|cheia|alaga|galeria|sarjeta|aguas pluviais|escoamento/,OC_INUND_NAO=/conduta|abastecimento|rotura|fuga de agua|rede de agua|contador/;
+function ocInundacao(nomeFreg){ // devolve as ocorrências em curso que justificam o critério (lista vazia = não)
+  const k=norm(nomeFreg);
+  return S.ifp.filter(o=>!/encerrad/i.test(o.estado||'')).filter(o=>{const n=norm(o.natureza||''),f=norm(freguesiaDe(o)||'');
+    return OC_INUND.test(n)&&!OC_INUND_NAO.test(n)&&f&&(k.includes(f)||f.includes(k))})
 }
 function desenharAgua(H){
   const cor='#3b82f6',wd={river:4,canal:2,stream:2};
@@ -2319,8 +2323,8 @@ function desenharRisco(){
       const hh=HIST[f.nome]||{d:0,l:0};if(hh.d>=CFG.LIM.histDias)s=3; // histórico de inundações (Ifprotec 2021-26): freguesia muito afetada
       let r=H+(s===3?1:(s===1?-1:0));r=Math.max(0,Math.min(3,H===0?0:r));
       const a24=aMax,gat=hh.l>0&&a24>=hh.l*CFG.LIM.fatorHist;if(gat)r=Math.max(r,1); // chuva em 24 h já atingiu o limiar histórico desta freguesia
-      const inu=ocInundacao(f.nome);if(inu)r=Math.max(r,1);
-      const motivo=`${S.hor==='b'?'Precipitação do bloco':'Pior precipitação nas próximas '+S.hor+' h'}: ${NOMEN[H]}; ${of?(of.arpsi?'troço ARPSI da APA; ':'')+(of.evento?'cheia histórica registada pela APA; ':''):''}linhas de água: ${['','densidade baixa','densidade média','densidade alta'][s]}${hh.d?`; histórico SMPC: ${hh.d} dias com inundação (2021-26)${hh.l?`, costuma reagir a partir de ~${hh.l} mm/24 h`:''}`:''}${gat?'; limiar histórico da freguesia atingido':''}${inu?'; ocorrência de inundação em curso':''}`;
+      const inuL=ocInundacao(f.nome),inu=inuL.length>0;if(inu)r=Math.max(r,1);
+      const motivo=`${S.hor==='b'?'Precipitação do bloco':'Pior precipitação nas próximas '+S.hor+' h'}: ${NOMEN[H]}; ${of?(of.arpsi?'troço ARPSI da APA; ':'')+(of.evento?'cheia histórica registada pela APA; ':''):''}linhas de água: ${['','densidade baixa','densidade média','densidade alta'][s]}${hh.d?`; histórico SMPC: ${hh.d} dias com inundação (2021-26)${hh.l?`, costuma reagir a partir de ~${hh.l} mm/24 h`:''}`:''}${gat?'; limiar histórico da freguesia atingido':''}${inu?`; ocorrência de inundação em curso: ${inuL.slice(0,3).map(o=>esc(o.natureza||'')+(o.data?' ('+String(o.data).slice(8,10)+'/'+String(o.data).slice(5,7)+')':'')).join(', ')}${inuL.length>3?' e mais '+(inuL.length-3):''}`:''}`;
       lista.push({nome:f.nome,r,s,H,inu,of,dens:S.susc[i]?.dens,hd:hh.d,hl:hh.l,gat,a24});
       const cor=PN[r][1];
       L.geoJSON({type:'Feature',geometry:f.geom},{pane:'risco',style:{color:'#0b1220',weight:1,fillColor:cor,fillOpacity:Math.min(.7,[.12,.3,.4,.45][r]*.5+Math.min(1,mmH/50)*.3+(r?0:Math.min(1,mmH/50)*.1))}}).bindTooltip(`<b>${esc(f.nome)}</b><br>Risco: ${NOMEN[r]}<br>Chuva prevista (${S.hor==='b'?'bloco':S.hor+' h'}): ${mmH.toFixed(0)} mm · máx. ${m6H.toFixed(0)} mm/6 h<br><span style="color:#94a3b8">${motivo}</span>`,{sticky:true}).addTo(gFreg);
