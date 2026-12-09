@@ -937,7 +937,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
         <fieldset><legend>Diário de acompanhamento</legend><div class="siForm" id="siDiForm"><textarea id="siDiTxt" rows="2" maxlength="2000" placeholder="O que foi observado, decidido ou comunicado"></textarea><button id="siDiGrava">Registar</button></div><div id="siDiario"></div></fieldset>
         <fieldset><legend>Anexos: relatórios, emails e fotografias</legend>
           <div id="siAnForm" style="display:grid;gap:6px"><div id="siDrop" class="siDrop">Arraste para aqui os ficheiros (PDF, Word, imagens, emails .eml ou .msg) ou <span class="siEsc" id="siEsc">escolha-os</span>. Até 20 MB cada.<input type="file" id="siFich" multiple hidden></div>
-          <div class="g2"><label>Tipo de anexo<select id="siAnTipo"></select></label><label>Data do documento<input type="date" id="siAnData"></label></div><label>Descrição (opcional; nos emails .eml usa-se o assunto)<input id="siAnDesc" maxlength="300"></label></div>
+          <div class="g2"><label>Tipo de anexo<select id="siAnTipo"></select></label><label>Data do documento<input type="date" id="siAnData"></label></div><label>Descrição (opcional; nos emails .eml e .msg usa-se o remetente e o assunto)<input id="siAnDesc" maxlength="300"></label><label class="ro" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="siAnDiar" checked style="width:auto"> Registar no diário o texto dos emails carregados (entra nos relatórios e no parecer)</label></div>
           <div id="siAnMsg" class="rn" role="status"></div><div id="siAnexos"></div></fieldset>
       </div>
     </div>
@@ -3550,15 +3550,38 @@ function siDiApaga(id){if(confirm('Apagar este registo do diário?'))siPost({aca
 function siEml(txt){const cab=txt.split(/\r?\n\r?\n/)[0].replace(/\r?\n[ \t]+/g,' '),g=k=>{const m=cab.match(new RegExp('^'+k+':\\s*(.*)$','im'));return m?m[1].trim():''};
   const dec=v=>v.replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g,(_,cs,e,t)=>{try{const b=e.toUpperCase()==='B'?Uint8Array.from(atob(t),c=>c.charCodeAt(0)):Uint8Array.from(t.replace(/_/g,' ').replace(/=([0-9A-F]{2})/gi,(m,h)=>String.fromCharCode(parseInt(h,16))),c=>c.charCodeAt(0));return new TextDecoder(cs).decode(b)}catch(x){return t}});
   const d=new Date(g('Date'));return{assunto:dec(g('Subject')),de:dec(g('From')).replace(/\s*<[^>]*>/,'').replace(/"/g,''),data:isNaN(d)?'':localNaive(d).slice(0,10)}}
+/* Emails do Outlook (.msg): lidos no browser com a biblioteca msgreader (carregada só quando é preciso) */
+let siMsgLib=null;
+async function siMsg(f){
+  if(!siMsgLib){const m=await import('https://cdn.jsdelivr.net/npm/@kenjiuno/msgreader@1.29.0/+esm');siMsgLib=m.default&&m.default.default?m.default.default:(m.default||m.MsgReader)}
+  const d=new siMsgLib(await f.arrayBuffer()).getFileData(),t=new Date(d.messageDeliveryTime||d.clientSubmitTime||d.creationTime||'');
+  return{assunto:d.subject||'',de:d.senderName||d.senderEmail||'',data:isNaN(t)?'':localNaive(t).slice(0,10),hora:isNaN(t)?'':localNaive(t).slice(11,16),corpo:d.body||''}}
+function siEmlCorpo(txt){ // texto simples de um .eml (primeira parte text/plain; quoted-printable ou base64)
+  try{const i=txt.search(/content-type:\s*text\/plain/i);let p=i>=0?txt.slice(i):txt.split(/\r?\n\r?\n/).slice(1).join('\n\n');
+    const cab=p.split(/\r?\n\r?\n/)[0],corpo=p.slice(cab.length).replace(/^\s+/,'').split(/\r?\n--[^\r\n]+/)[0];
+    const cs=(cab.match(/charset="?([\w-]+)/i)||[])[1]||'utf-8';let bytes;
+    if(/base64/i.test(cab))bytes=Uint8Array.from(atob(corpo.replace(/\s+/g,'')),c=>c.charCodeAt(0));
+    else if(/quoted-printable/i.test(cab))bytes=Uint8Array.from(corpo.replace(/=\r?\n/g,'').replace(/=([0-9A-F]{2})/gi,(m,h)=>String.fromCharCode(parseInt(h,16))),c=>c.charCodeAt(0));
+    else return corpo;
+    return new TextDecoder(cs).decode(bytes)}catch(e){return ''}}
+function siResumoEmail(c){ // só a mensagem nova: corta o histórico citado, avisos de confidencialidade e linhas vazias
+  let t=String(c||'').replace(/\r/g,'');const k=t.search(/^\s*(De|From|Enviada|Sent|-{3,} ?(Original|Mensagem)|_{5,})\s*[:\-]/im);if(k>0)t=t.slice(0,k);
+  t=t.replace(/(CONFIDENCIALIDADE|Este e-mail é amigo do ambiente)[\s\S]*$/i,'');
+  return t.split('\n').map(l=>l.replace(/[ \t ]+/g,' ').trim()).filter((l,i,a)=>l||(a[i-1]&&a[i-1].trim())).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
 function siLerB64(f){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>ko(new Error('leitura'));r.readAsDataURL(f)})}
 async function siAnCarrega(files){if(!SI.sel||!SI.edita)return;const max=((SI.cfg&&SI.cfg.maxMb)||20)*1048576,L=[...files];let k=0;
   for(const f of L){k++;$('siAnMsg').textContent=`A carregar ${k} de ${L.length}: ${f.name}…`;
     if(f.size>max){$('siAnMsg').textContent=`${f.name}: tem mais de ${(SI.cfg&&SI.cfg.maxMb)||20} MB.`;continue}
     let tipo=$('siAnTipo').value,desc=$('siAnDesc').value.trim(),dd=$('siAnData').value;
-    if(/\.(eml|msg)$/i.test(f.name)){tipo='Email';if(/\.eml$/i.test(f.name)){try{const e=siEml(await f.slice(0,65536).text());if(!desc&&(e.assunto||e.de))desc=[e.de?'De '+e.de:'',e.assunto].filter(Boolean).join(': ');if(!dd)dd=e.data}catch(x){}}}
+    let mail=null;
+    if(/\.(eml|msg)$/i.test(f.name)){tipo='Email';
+      try{if(/\.eml$/i.test(f.name)){const tx=await f.text(),e=siEml(tx.slice(0,65536));mail=Object.assign(e,{corpo:siEmlCorpo(tx)})}else mail=await siMsg(f)}catch(x){mail=null}
+      if(mail){if(!desc&&(mail.assunto||mail.de))desc=[mail.de?'De '+mail.de:'',mail.assunto].filter(Boolean).join(': ').slice(0,300);if(!dd)dd=mail.data}}
     else if(/^image\//.test(f.type)&&tipo==='Relatório')tipo='Fotografia';
     try{const b64=await siLerB64(f);const j=await authPost({acao:'si_carregar',t:AUTH.s.t,r:{sit:SI.sel,nome:f.name,mime:f.type||'application/octet-stream',b64,tipo,descricao:desc,data_doc:dd}});
-      if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta')}catch(e){$('siAnMsg').textContent=`${f.name}: não carregou (${e.message}).`;continue}}
+      if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta')}catch(e){$('siAnMsg').textContent=`${f.name}: não carregou (${e.message}).`;continue}
+    if(mail&&$('siAnDiar').checked){const r=siResumoEmail(mail.corpo);
+      if(r)try{await authPost({acao:'si_diario',t:AUTH.s.t,r:{sit:SI.sel,texto:(`[Email${mail.de?' de '+mail.de:''}${mail.data?', '+rpDM(mail.data)+(mail.hora?' '+mail.hora:''):''}] ${mail.assunto||''}\n${r}`).slice(0,2000)}})}catch(e){}}}
   $('siAnDesc').value='';$('siAnData').value='';$('siFich').value='';await siCarregar();if(!/não carregou|MB\./.test($('siAnMsg').textContent))$('siAnMsg').textContent=`${L.length} ficheiro(s) carregado(s).`}
 async function siAnAbre(id){const x=SI.X.find(a=>a.id===id);if(!x)return;$('siAnMsg').textContent=`A abrir ${x.nome}…`;
   try{const j=await authPost({acao:'si_anexo',t:AUTH.s.t,id});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');
@@ -3610,26 +3633,40 @@ async function siParecer(){const s=SI.L.find(x=>x.id===SI.sel);if(!s)return;cons
   const av=(typeof avisosRel==='function'?avisosRel():[]).filter(a=>/precipita/i.test(a.tipo||''));
   const C=siCrit(s),A=siAv(s),top=C&&C.niveis&&C.niveis.length?C.niveis[C.niveis.length-1]:null,pos=C&&C.pos!=null?C.pos:48;
   const prop=$('siPaProp').value.trim()||'o levantamento das medidas em vigor';
+  // elementos registados na situação desde o último parecer (diário e anexos)
+  const DI=siDiario(s.id),uP=DI.find(d=>/parecer meteorol/i.test(d.texto||'')),desde=uP?String(uP.data):'';
+  let novosD=DI.filter(d=>!/parecer meteorol/i.test(d.texto||'')&&String(d.data)>desde),novosX=siAnexos(s.id).filter(x=>String(x.criado_em||x.data_doc||'')>desde);
+  if(!uP){novosD=novosD.slice(0,3);novosX=novosX.slice(0,3)}
+  novosX=novosX.filter(x=>!(x.tipo==='Email'&&novosD.some(d=>/^\[Email/.test(d.texto||'')&&String(x.descricao||'').split(': ').slice(1).join(': ')&&(d.texto||'').includes(String(x.descricao).split(': ').slice(1).join(': ')))));
+  const insp=novosD.find(d=>/inspe[cç]/i.test(d.texto||'')),inspOk=insp&&/(sem|n[ãa]o)[^.]{0,80}(sinais|evid[eê]ncias|fendas|evolu)/i.test(insp.texto);
+  const curto=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).replace(/\s\S*$/,'')+'…':t};
   // texto
   const L=[];
   L.push(`Parecer meteorológico do Serviço Municipal de Proteção Civil sobre ${prop} (${s.titulo}).`,'');
-  L.push('1. Situação meteorológica recente');
+  L.push('1. Elementos considerados');
+  if(!novosD.length&&!novosX.length)L.push(uP?`Sem novos registos na situação desde o último parecer (${rpDM(desde.slice(0,10))}).`:'Sem registos no diário nem anexos nesta situação.');
+  else{if(uP)L.push(`Registos desde o último parecer (${rpDM(desde.slice(0,10))}):`);
+    novosD.slice(0,6).reverse().forEach(d=>L.push(`- ${rpDM(String(d.data).slice(0,10))}${d.autor?' ('+d.autor+')':''}: ${curto(d.texto,420)}`));
+    novosX.slice(0,6).forEach(x=>L.push(`- Anexo (${(x.tipo||'documento').toLowerCase()}${x.data_doc?', '+rpDM(x.data_doc):''}): ${curto(x.descricao||x.nome,160)}`))}
+  L.push('');
+  L.push('2. Situação meteorológica recente');
   L.push(ult?`A última precipitação com expressão no local ocorreu a ${dm(ult.t)} (${fmt(ult.p)} mm no modelo). ${seco>=2?`Desde então há ${seco} dias consecutivos sem precipitação.`:''}`:'Não houve precipitação com expressão no local nos últimos 14 dias.');
   L.push(`Precipitação acumulada no local: ${fmt(s7)} mm nos últimos 7 dias e ${fmt(s14)} mm nos últimos 14 dias${maxp.p>=10?` (máximo diário de ${fmt(maxp.p)} mm a ${dm(maxp.t)})`:''}.`,'');
-  L.push('2. Previsão');
+  L.push('3. Previsão');
   if(fim)L.push(`- Até ${dm(fim)}: tempo seco, sem precipitação significativa prevista${E?`; nenhum dos ${n} cenários do modelo europeu (ECMWF) prevê 10 mm ou mais por dia`:''}.`);
   else L.push('- Há precipitação prevista desde hoje.');
   if(prim){const x=prim;L.push(`- A partir de ${dm(x.t)}: ${x.ens?`a previsão passa a incluir precipitação (${x.f10}% dos cenários com 10 mm ou mais nesse dia; ${x.med<1?'na maioria dos cenários sem chuva':'valor provável '+fmt(x.med)+' mm'}, cenário alto ${fmt(x.p90)} mm)`:`precipitação prevista de ${fmt(x.p)} mm (probabilidade ${x.pr||0}%)`}. A previsão a mais de 5 a 7 dias tem incerteza elevada.`);
     const fortes=fut.filter(x=>x.ens&&x.f10>=20).map(x=>dm(x.t));if(fortes.length)L.push(`- Dias com 20% ou mais de cenários de chuva significativa: ${fortes.slice(0,6).join(', ')}.`)}
   L.push(av.length?`- Avisos do IPMA de precipitação para o distrito: ${av.map(a=>`${a.nivel==='yellow'?'amarelo':a.nivel==='orange'?'laranja':'vermelho'} de ${psDM(a.inicio)} ${psHM(a.inicio)} a ${psDM(a.fim)} ${psHM(a.fim)}`).join('; ')}.`:'- Sem avisos do IPMA de precipitação para o distrito.');
   if(C&&C.ativo)L.push(A&&A.nivel>=0?`- Critérios meteorológicos da situação: nível "${A.nome}" atingido na última avaliação (${(A.motivos||[]).join('; ')}).`:'- Nenhum dos critérios meteorológicos definidos para esta situação é atingido nas próximas 72 horas.');
-  L.push('','3. Pronúncia');
+  L.push('','4. Pronúncia');
+  if(insp)L.push(`Tem-se em conta a inspeção registada a ${rpDM(String(insp.data).slice(0,10))}${inspOk?', que não identificou sinais de evolução da instabilidade':''}.`);
   const nivelAtivo=A&&A.nivel>=0;
   if(nivelAtivo||!fim)L.push(`Do ponto de vista meteorológico, não estão reunidas condições para ${prop}: ${nivelAtivo?`a situação está no nível "${A.nome}"`:'há precipitação prevista a curto prazo'}. Recomenda-se manter as medidas em vigor e reavaliar quando a previsão melhorar.`);
   else L.push(`Do ponto de vista meteorológico, nada obsta à medida em apreciação (${prop}) na janela de tempo seco prevista até ${dm(fim)}. Esta apreciação é exclusivamente meteorológica: o tempo seco reduz o fator desencadeante, mas não altera as condições técnicas da situação, cuja avaliação compete às entidades competentes.`);
   if(!nivelAtivo&&fim){L.push('','Caso a medida seja adotada, propõe-se que fique sujeita às seguintes condições:');
     const cr=top?[top.aviso?`aviso ${top.aviso} de precipitação do IPMA`:'',top.c24!=null?`previsão de ${top.c24} mm ou mais em 24 horas`:'',top.c6!=null?`previsão de ${top.c6} mm ou mais em 6 horas`:''].filter(Boolean):[];
-    L.push('a) inspeção visual prévia ao local, com registo fotográfico;');
+    L.push(insp?`a) inspeção visual ao local: realizada a ${rpDM(String(insp.data).slice(0,10))}${inspOk?', sem sinais de evolução':''}; a repetir após cada episódio de chuva significativa, com registo fotográfico;`:'a) inspeção visual prévia ao local, com registo fotográfico;');
     L.push(`b) reposição imediata das medidas${top?` do nível "${top.nome}"`:''}, sem necessidade de nova decisão, sempre que se verifique ${cr.length?cr.join(', ').replace(/, ([^,]*)$/,' ou $1'):'precipitação intensa prevista ou aviso do IPMA'}, mantidas durante a chuva e nas ${pos} horas seguintes, até nova inspeção;`);
     L.push('c) manutenção no local do material e da sinalização necessários para essa reposição;');
     L.push('d) continuidade da monitorização da situação;');
