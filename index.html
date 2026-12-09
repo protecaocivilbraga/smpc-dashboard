@@ -210,6 +210,11 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #relBox .rsel .ri{display:flex;align-items:flex-start;gap:6px;color:#cbd5e1;font-size:11px;line-height:1.3;padding:2px 0}#relBox .rsel .ri textarea{font-size:11px;line-height:1.3;padding:3px 5px;min-height:0;resize:vertical}#relBox .rsel .rb{margin-top:6px}
 @media(max-width:800px){#relBox{height:96vh}#relBox .rg{grid-template-columns:1fr;overflow:auto}#relBox .rc{overflow:visible;border-right:0}#relBox .rp{min-height:320px}#relPdf{min-height:320px}}
 @media print{#relOv{display:none!important}}
+#geOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}#geOv.on{display:flex}
+#geBox{background:#0f172a;border:1px solid #334155;border-radius:12px;width:min(980px,97vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}#geBox .rh{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #334155}#geBox h3{margin:0;font-size:15px}#geFecha{background:none;border:0;color:#e2e8f0;font-size:24px;cursor:pointer;line-height:1}
+#geBox .geG{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0;overflow:auto}#geBox .geL,#geBox .geF{padding:10px 14px;display:grid;gap:8px;align-content:start}#geBox .geL{border-right:1px solid #334155}
+#geLista .geI{padding:6px 8px;border:1px solid #334155;border-radius:8px;cursor:pointer;font-size:12px;margin-bottom:5px}#geLista .geI.sel{border-color:#38bdf8;background:#0d1a30}#geLista .geI.off{opacity:.5}#geLista small{color:#94a3b8;display:block}
+#geBox label{display:grid;gap:3px;font-size:12px;color:#cbd5e1}#geBox input[type=text],#geBox input:not([type]),#geBox textarea{width:100%;box-sizing:border-box}#geBox .geRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}#geTesteOut{white-space:pre-wrap;font-size:11px;color:#cbd5e1;background:#0b1220;border:1px solid #334155;border-radius:8px;padding:8px;max-height:220px;overflow:auto}
 #rpOv,#vpOv,#pgOv,#bfOv,#siOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}
 #rpOv.on,#vpOv.on,#pgOv.on,#bfOv.on,#siOv.on{display:flex}#pgOv{z-index:10002}
 #rpBox,#vpBox,#pgBox,#bfBox,#siBox{background:#0f172a;border:1px solid #334155;border-radius:12px;width:min(1180px,97vw);height:min(92vh,900px);display:flex;flex-direction:column;overflow:hidden}
@@ -534,7 +539,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <div id="mapaBtns"><button type="button" id="btnCam" title="Mostrar ou esconder a lista de camadas" aria-expanded="false">☰ Camadas</button><button type="button" id="btnFull" title="Mapa em ecrã inteiro (Esc para sair)">⛶ Ecrã inteiro</button></div>
       <div id="camPainel" hidden><div class="camT"><b>Camadas</b><button type="button" id="camFecha" title="Fechar">×</button></div>
       <div class="camG"><h4>Ocorrências e equipas</h4><div class="ctl"><label data-mod="ifprotec"><input type="checkbox" id="chkOc"> Ocorrências (Ifprotec)</label><label data-mod="equipas"><input type="checkbox" id="chkEq" checked> Equipas SMPC no terreno</label><label id="chkSiL" class="semAcesso"><input type="checkbox" id="chkSi" checked> Situações em acompanhamento</label><label data-mod="prevencao"><input type="checkbox" id="chkPrevMapa"> Prevenção de inundações</label><label data-mod="avisos"><input type="checkbox" id="chkSis"> Sismos (IPMA, 30 dias)</label></div></div>
-      <div class="camG"><h4>Risco das freguesias</h4><div class="ctl"><label><input type="checkbox" id="chkFreg" checked> Risco por freguesia</label><label>Cenário:
+      <div class="camG"><h4>Risco das freguesias</h4><div class="ctl"><label><input type="checkbox" id="chkFreg" checked> Risco por freguesia</label><label title="Locais onde o SMPC já espalhou sal; cor = pior nível de gelo nas próximas três noites"><input type="checkbox" id="chkGelo" checked> Pontos críticos de gelo</label><label>Cenário:
           <select id="selCen"><option value="cons">Consenso dos modelos</option><option value="p90">Cenário elevado (P90)</option></select></label><label title="Risco das freguesias: pior situação prevista dentro do horizonte escolhido">Risco das freguesias:
           <select id="selHor"><option value="24">Próximas 24 h</option><option value="48">Próximas 48 h</option><option value="72">Próximas 72 h</option><option value="b">Só o bloco selecionado</option></select></label></div></div>
       <div class="camG"><h4>Meteorologia</h4><div class="ctl"><label>Satélite:
@@ -852,6 +857,26 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
     </div>
   </div>
 </div></div>
+<div id="geOv" role="dialog" aria-modal="true" aria-labelledby="geTit"><div id="geBox">
+  <div class="rh"><h3 id="geTit">Pontos críticos de gelo</h3><button id="geFecha" title="Fechar (Esc)">×</button></div>
+  <div class="geG">
+    <div class="geL"><div class="rb"><button id="geNovo">+ Novo ponto</button></div><div id="geLista"></div>
+      <p class="aviso-geral" id="geModo"></p></div>
+    <div class="geF"><fieldset id="geFicha"><legend id="geLeg">Novo ponto</legend>
+      <label>Nome do local<input id="geNome" maxlength="120" placeholder="ex.: EM 590 (Gualtar – Adaúfe)"></label>
+      <label>Freguesia<input id="geFreg" maxlength="120"></label>
+      <div class="geRow"><label>Latitude<input id="geLat" placeholder="41.57600"></label><label>Longitude<input id="geLon" placeholder="-8.38720"></label></div>
+      <div class="rb"><button id="geMapa" type="button">📍 Escolher no mapa</button></div>
+      <label>Email da Junta de Freguesia (recebe os avisos)<input id="geJunta" maxlength="300" placeholder="geral@jf-exemplo.pt"></label>
+      <label>Observações<textarea id="geObs" rows="2" maxlength="300" placeholder="ex.: sal em jan. 2023; encosta virada a norte"></textarea></label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="geAtivo" checked> Ponto ativo (entra na previsão e nos avisos)</label>
+      <div class="rb"><button id="geGrava">Gravar</button> <button id="geApaga" type="button">Apagar</button> <span class="mono" id="geMsg"></span></div>
+    </fieldset>
+    <fieldset><legend>Avisos por email</legend>
+      <p class="aviso-geral">Vigilância: aviso à Junta. Alerta: Junta e SMPC. Prontidão: Junta, SMPC (espalhamento de sal) e Divisão de Vias e Passeios (sinalização ou corte de via, pela DVP ou pelo SMPC). Para a noite seguinte, os avisos saem a partir das 14h; durante a noite, só se o nível subir.</p>
+      <div class="rb"><button id="geTesta" type="button">Ver a avaliação da próxima noite (sem enviar)</button></div><div id="geTesteOut" hidden></div>
+    </fieldset></div>
+  </div></div></div>
 <div id="siOv" role="dialog" aria-modal="true" aria-labelledby="siTit"><div id="siBox">
   <div class="rh"><h3 id="siTit">Situações em acompanhamento</h3><button id="siFecha" title="Fechar (Esc)">×</button></div>
   <div class="rg">
@@ -1381,7 +1406,7 @@ function propChuva(w){ // w = 0,1,2 (janelas de 24 h a partir de agora); mesma e
   const C=S.calc&&S.calc['Braga (centro)'];if(!C)return null;const X=C.blocos,L=CFG.LIM,mot=[];
   const ks=[0,1,2,3].map(j=>4*w+j).filter(k=>k<X.length);if(!ks.length)return null;
   const ini=S.blocos[ks[0]].ini,fim=S.blocos[ks[ks.length-1]].fim;
-  const av=avisosRel().filter(a=>['Precipitação','Vento','Trovoada'].includes(a.tipo)&&a.inicio.slice(0,16)<fim&&a.fim.slice(0,16)>ini);
+  const av=avisosRel().filter(a=>['Precipitação','Vento','Trovoada','Tempo Frio','Neve'].includes(a.tipo)&&a.inicio.slice(0,16)<fim&&a.fim.slice(0,16)>ini);
   const avN=Math.max(0,...av.map(a=>({yellow:1,orange:2,red:3}[a.nivel]||0)));
   const acc=ks.reduce((t,k)=>t+valChuva(X[k]),0),bmax=Math.max(...ks.map(k=>valChuva(X[k]))),a24=Math.max(acc,...ks.map(k=>acc24(X,k)));
   const raj=Math.max(...ks.map(k=>X[k].raj90||0)),p30=Math.max(...ks.map(k=>X[k].p30||0)),cape=Math.max(...ks.map(k=>X[k].pCape||0)),ng=Math.max(...ks.map(k=>nivelGeral(X,k)));
@@ -1392,6 +1417,8 @@ function propChuva(w){ // w = 0,1,2 (janelas de 24 h a partir de agora); mesma e
   sobe(lvl(raj,L.vigRaj,L.aleRaj,L.proRaj),`rajada até ${raj.toFixed(0)} km/h`);
   if(p30>=L.aleP30)sobe(2,`probabilidade de 30 mm em 6 h: ${(p30*100).toFixed(0)} %`);
   if(cape>=L.vigCape)sobe(1,'instabilidade (trovoada possível)');
+  if(GE.d){const g=geloPior(ini,fim);if(g&&g.n)sobe(g.n,`gelo: mín. ${geloT(g.tmin)} °C às ${g.hora.slice(11,13)}h de ${g.hora.slice(8,10)}/${g.hora.slice(5,7)} em ${g.p.nome}${g.ch>=1?` (${g.ch.toFixed(0)} mm antes)`:''}${g.neve>0?' · neve prevista':''}`)}
+  else{const f=Math.max(0,...ks.map(k=>{const b=S.blocos[k];let ch=0;for(let j=Math.max(0,k-3);j<k;j++)ch+=valChuva(X[j]);return X[k].tmin!=null?geloNivel(X[k].tmin,ch,0):0}));if(f)sobe(f,'gelo possível (temperatura mínima prevista)')}
   const sat=ks.map(k=>chuvaAnt(k)).filter(v=>v!=null&&v>=L.ant7);
   if(sat.length&&ks.some(k=>nivelCheia(X,k)===2&&nivelCheia(X,k,1)===1))sobe(2,`solo saturado: ${Math.max(...sat).toFixed(0)} mm nos 7 dias anteriores`);
   if(ng>n)n=ng;
@@ -1454,7 +1481,11 @@ const TEMAS={geral:'Geral',cheias:'Precipitação, Vento e Vaga de Frio',incendi
   para('geral',$('cardProp'));para('geral',card('section.grid .card[data-mod="avisos"]:not(#cardSis)'));para('geral',$('cardSis'));
   // as barragens ficam logo a seguir ao caudal modelado (mesma coluna, sem espaço vazio entre os dois)
   ['semaforo','previsao:not(#cardIR):not(#cardVig)','caudal','freguesias'].forEach(m=>{para('cheias',card(`section.grid .card[data-mod="${m.split(':')[0]}"]${m.includes(':')?':'+m.split(':').slice(1).join(':'):''}`));if(m==='caudal')para('cheias',$('cardBarr'))});
-  para('cheias',$('cardPrev'));para('incendios',$('cardIR'));para('incendios',$('cardVig'));para('ocorrencias',document.querySelector('.parOc'));
+  para('cheias',$('cardPrev'));
+  {const c=document.createElement('div');c.className='card';c.id='cardGelo';c.dataset.mod='previsao';
+   c.innerHTML='<h2>Gelo nas vias · pontos críticos <span class="nota">previsão no ponto, três noites</span> <button type="button" id="geEdita" hidden style="float:right;font-size:11px">Editar pontos e avisos</button></h2><div id="geloTab"><div class="vazio">A carregar…</div></div>'+
+     '<p class="aviso-geral">Pontos críticos registados pelo CorMPC e pelo SMPC (os iniciais são os locais onde o SMPC espalhou sal, Ifprotec 2023-26). Vigilância: mínima prevista até 2 °C, ou até 3,5 °C depois de 5 mm ou mais de chuva nas 18 h anteriores. Alerta: até 0 °C, ou até 2 °C com pavimento molhado (1 mm ou mais), ou neve; Prontidão: neve a acumular (1 cm ou mais). Avisos de tempo frio e de neve do IPMA contam pela cor. Limiares provisórios, calibrados com a previsão histórica do Open-Meteo (13 dos 15 dias com sal acima de Monitorização). O pavimento arrefece mais do que o ar em noites limpas e calmas: a temperatura do ar é um indicador, não uma medição do piso.</p>';
+   para('cheias',c)}para('incendios',$('cardIR'));para('incendios',$('cardVig'));para('ocorrencias',document.querySelector('.parOc'));
   para('geral',document.querySelector('main > section.card[data-mod="fontes"]'));
   g.style.display='none';
 })();
@@ -1970,16 +2001,77 @@ function chuvaAnt(k){
   const C=S.calc&&S.calc['Braga (centro)'];if(C)for(let j=Math.max(0,k-28);j<k;j++)s+=valChuva(C.blocos[j]);
   return s}
 const AV_N={yellow:1,orange:2,red:3};
+/* ============ Gelo nas vias: pontos críticos e critério de frio ============
+   Pontos: locais onde o SMPC espalhou sal (Ifprotec, 2023-26). Previsão horária no próprio ponto (Open-Meteo, com correção de altitude).
+   Limiares calibrados com a previsão histórica do Open-Meteo (nov.–mar. 2022-26) contra os 15 dias com sal registado:
+   T mín. prevista até 2 °C apanha 13 dos 15 (cerca de 16 noites por inverno); até 0 °C apanha 10 (cerca de 5 por inverno).
+   A 24/01/2026 houve gelo depois de 27 mm de chuva com mínima prevista de 3,3 °C: daí o critério de pavimento molhado.
+   Valores provisórios, a rever com os próximos episódios. */
+const GELO_PT=[ // pontos iniciais (o registo editável fica no servidor; estes só se usam se o servidor não responder)
+  {id:'GE1',nome:'EM 590 (Gualtar – Adaúfe)',lat:41.5760,lon:-8.3872,obs:'Sal em jan. 2023 e dez. 2023 (9 registos)'},
+  {id:'GE2',nome:'Adaúfe (vias da freguesia)',lat:41.5900,lon:-8.3981,obs:'Sal em jan. 2023'},
+  {id:'GE3',nome:'Rua das Searas (Este S. Pedro)',lat:41.5640,lon:-8.3705,obs:'Sal em jan. 2023 (2 registos)'},
+  {id:'GE4',nome:'Sobreposta (Rua do Centro Social)',lat:41.5535,lon:-8.3355,obs:'Sal em jan. 2023 e dez. 2023'},
+  {id:'GE5',nome:'EB 2,3 de Real (Trav. de São Frutuoso)',lat:41.5577,lon:-8.4405,obs:'Sal em dez. 2023 (2 registos)'},
+  {id:'GE6',nome:'Rua António José Lisboa (Real)',lat:41.5608,lon:-8.4463,obs:'Sal em dez. 2023'},
+  {id:'GE7',nome:'Campo da Vinha',lat:41.5524,lon:-8.4271,obs:'Sal em dez. 2023'},
+  {id:'GE8',nome:'Variante de Palmeira (EN 101)',lat:41.5817,lon:-8.4350,obs:'Sal em jan. 2026'}];
+const GELO_LIM={vig:2,ale:0,molhT:3.5,molhCh:5,aleMolhT:2,aleMolhCh:1,neveAle:0.1,nevePro:1}; // °C, mm nas 18 h anteriores, cm de neve
+const GE={d:null,lido:0,pts:GELO_PT,srv:false,edita:false,para:null,modo:''};
+const geloAtivos=()=>GE.pts.filter(p=>p.ativo!==false&&isFinite(p.lat)&&isFinite(p.lon));
+const geloT=v=>v.toFixed(1).replace('.',',').replace('-0,0','0,0');
+function geloNivel(tmin,ch,neve){let n=0;
+  if(tmin<=GELO_LIM.vig||(tmin<=GELO_LIM.molhT&&ch>=GELO_LIM.molhCh))n=1;
+  if(tmin<=GELO_LIM.ale||(tmin<=GELO_LIM.aleMolhT&&ch>=GELO_LIM.aleMolhCh)||neve>=GELO_LIM.neveAle)n=2;
+  if(neve>=GELO_LIM.nevePro)n=3;return n}
+function geloJanela(i,ini,fim){ // ponto i, horas [ini,fim): mínima, hora da mínima, chuva nas 18 h anteriores à mínima, neve
+  const h=GE.d&&GE.d[i]&&GE.d[i].hourly;if(!h)return null;let tmin=1e9,j=-1,neve=0;
+  h.time.forEach((t,k)=>{if(t>=ini&&t<fim){const v=h.temperature_2m[k];if(v!=null&&v<tmin){tmin=v;j=k}neve+=h.snowfall?.[k]||0}});
+  if(j<0)return null;let ch=0;for(let k=Math.max(0,j-18);k<j;k++)ch+=h.precipitation[k]||0;
+  return{tmin,hora:h.time[j],ch,neve,n:geloNivel(tmin,ch,neve)}}
+function geloPior(ini,fim){ // pior ponto na janela
+  let r=null;geloAtivos().forEach((p,i)=>{const x=geloJanela(i,ini,fim);if(x&&(!r||x.n>r.n||(x.n===r.n&&x.tmin<r.tmin)))r=Object.assign({p},x)});return r}
+function nivelFrio(X,k){ // 0 a 3: gelo previsto nos pontos críticos (ou, sem eles, na previsão de Braga) e avisos de tempo frio/neve
+  const b=S.blocos[k];let n=0;
+  if(GE.d){const r=geloPior(b.ini,b.fim);if(r)n=r.n}
+  else if(X[k]&&X[k].tmin!=null){let ch=0;for(let j=Math.max(0,k-3);j<k;j++)ch+=valChuva(X[j]);n=geloNivel(X[k].tmin,ch,0)}
+  const ws=avisosRel().filter(w=>['Tempo Frio','Neve'].includes(w.tipo)&&sobrepoe(w,b));
+  return Math.max(n,...ws.map(w=>AV_N[w.nivel]||0))}
+function geloNoites(){ // as três próximas noites: 18 h da véspera às 11 h
+  const ag=localNaive(new Date()),d0=+ag.slice(11,13)<11?ag.slice(0,10):addH(ag.slice(0,10)+'T12:00',24).slice(0,10);
+  return[0,1,2].map(j=>{const d=addH(d0+'T12:00',24*j).slice(0,10);return{d,ini:addH(d+'T18:00',-24),fim:d+'T11:00'}})}
+async function geloCarregar(){
+  try{const P=geloAtivos();if(!P.length){GE.d=[];geloDesenha();return}
+    const u='https://api.open-meteo.com/v1/forecast?latitude='+P.map(p=>p.lat).join(',')+'&longitude='+P.map(p=>p.lon).join(',')+
+      '&hourly=temperature_2m,precipitation,snowfall,cloud_cover,wind_speed_10m&past_days=1&forecast_days=4&timezone=Europe%2FLisbon';
+    const r=await fetch(u);if(!r.ok)throw new Error(r.status);let j=await r.json();if(!Array.isArray(j))j=[j];
+    GE.d=j;GE.lido=Date.now();try{desenharTudo()}catch(e){}geloDesenha();
+  }catch(e){const c=$('geloTab');if(c&&!GE.d)c.innerHTML='<div class="vazio">Previsão dos pontos de gelo indisponível.</div>'}}
+let gGelo=null;
+function geloDesenha(){
+  const N=geloNoites(),dm=d=>d.slice(8,10)+'/'+d.slice(5,7),wd=d=>DIAS[new Date(d+'T12:00:00Z').getUTCDay()];
+  const cel=x=>x?`<td>${pnChip(x.n)}<div class="pnMot">mín. <b>${geloT(x.tmin)} °C</b> às ${x.hora.slice(11,13)}h${x.ch>=1?` · ${x.ch.toFixed(0)} mm antes`:''}${x.neve>0?' · neve':''}</div></td>`:'<td class="pnMot">–</td>';
+  const L1=geloAtivos().map((p,i)=>({p,v:N.map(w=>geloJanela(i,w.ini,w.fim))}));
+  const e=$('geloTab');
+  if(e)e.innerHTML=!GE.pts.length?'<div class="vazio">Sem pontos registados.</div>':GE.d?`<table class="propTab"><tr><th style="text-align:left">Ponto</th>${N.map(w=>`<th>Noite para ${wd(w.d)} ${dm(w.d)}</th>`).join('')}</tr>`+
+    L1.map(x=>`<tr><th style="text-align:left">${esc(x.p.nome)}<div class="pnMot">${esc([x.p.freguesia,x.p.obs].filter(Boolean).join(' · '))}</div></th>${x.v.map(cel).join('')}</tr>`).join('')+'</table>'
+    :'<div class="vazio">A carregar…</div>';
+  if(typeof mapa==='undefined'||!mapa||!GE.d)return;
+  try{if(gGelo)gGelo.clearLayers();else{gGelo=L.layerGroup();if($('chkGelo').checked)gGelo.addTo(mapa)}
+    L1.forEach(x=>{const n=Math.max(0,...x.v.map(v=>v?v.n:0));
+      L.circleMarker([x.p.lat,x.p.lon],{radius:7,color:'#e0f2fe',weight:2,fillColor:PN[n][1],fillOpacity:.95}).bindTooltip(`<b>❄ ${esc(x.p.nome)}</b><br>Gelo: ${NOMEN[n]} (próximas 3 noites)<br>`+
+        x.v.map((v,j)=>v?`${wd(N[j].d)} ${dm(N[j].d)}: mín. ${geloT(v.tmin)} °C às ${v.hora.slice(11,13)}h · ${NOMEN[v.n]}`:'').join('<br>')+`<br><span style="color:#94a3b8">${esc([x.p.freguesia,x.p.obs].filter(Boolean).join(' · '))}</span>`,{sticky:true}).addTo(gGelo)})
+  }catch(e){}}
 function nivelCheia(X,k,semAnt){ // só precipitação: 0 Monitorização, 1 Vigilância, 2 Alerta, 3 Prontidão
   const b=S.blocos[k],x=X[k],L=CFG.LIM;
   const wp=avisosRel().filter(w=>w.tipo==='Precipitação'&&sobrepoe(w,b));
   const n=Math.max(0,...wp.map(w=>AV_N[w.nivel]||0),lvl(valChuva(x),L.vigChuva,L.aleChuva,L.proChuva),valChuva(x)>=2?lvl(acc24(X,k),L.vigAcc24,L.aleAcc24,L.proAcc24):0,x.p30>=L.aleP30?2:0); // o acumulado de 24 h só conta enquanto chove no bloco
   if(n===1&&!semAnt){const a=chuvaAnt(k);if(a!=null&&a>=L.ant7)return 2} // solo saturado: Vigilância passa a Alerta
   return n}
-function nivelGeral(X,k){ // chuva, vento e trovoada: 0 Monitorização, 1 Vigilância, 2 Alerta, 3 Prontidão
+function nivelGeral(X,k){ // chuva, vento, trovoada e frio (gelo): 0 Monitorização, 1 Vigilância, 2 Alerta, 3 Prontidão
   const b=S.blocos[k],x=X[k],L=CFG.LIM;
   const ws=avisosRel().filter(w=>['Precipitação','Vento','Trovoada'].includes(w.tipo)&&sobrepoe(w,b));
-  return Math.max(nivelCheia(X,k),...ws.map(w=>AV_N[w.nivel]||0),lvl(x.raj90||0,L.vigRaj,L.aleRaj,L.proRaj),x.pCape>=L.vigCape?1:0)}
+  return Math.max(nivelCheia(X,k),...ws.map(w=>AV_N[w.nivel]||0),lvl(x.raj90||0,L.vigRaj,L.aleRaj,L.proRaj),x.pCape>=L.vigCape?1:0,nivelFrio(X,k))}
 const NOMEN=PN.map(p=>p[0]);
 
 /* ============================== FREGUESIAS E LINHAS DE ÁGUA ============================== */
@@ -2438,6 +2530,59 @@ ifpVistaIni();carregarIfp();carregarAvisos();carregarModelos();barrCarregar();se
 setInterval(carregarIfp,CFG.ATUALIZAR.ifp*1000);
 setInterval(carregarAvisos,CFG.ATUALIZAR.av*1000);
 setInterval(carregarModelos,CFG.ATUALIZAR.mod*1000);
+geloCarregar();setInterval(geloCarregar,CFG.ATUALIZAR.mod*1000);
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='geEdita')geAbrir()});
+setTimeout(()=>{try{geloMarca()}catch(e){}},0);
+/* ---- Registo dos pontos de gelo (servidor: Gelo.gs) ---- */
+function geloPode(){const s=AUTH.s;return !!(s&&(s.admin||['CORMPC','SMPC'].includes(String(s.id||'').toUpperCase())))}
+async function geloLista(){
+  try{const j=await authPost({acao:'gelo_lista',t:AUTH.s.t});
+    if(j&&j.ok){GE.pts=(j.pontos||[]).map(p=>Object.assign(p,{lat:+p.lat,lon:+p.lon}));GE.srv=true;GE.edita=!!j.edita;GE.modo=j.modo||'';return true}
+  }catch(e){}return false}
+function geloMarca(){
+  const b=$('geEdita');if(b)b.hidden=!geloPode();
+  const k=AUTH.s&&AUTH.s.t;if(k&&GE.para!==k){GE.para=k;geloLista().then(ok=>{if(ok)geloCarregar()})}}
+let geSel=null;
+function geLista(){
+  $('geLista').innerHTML=GE.pts.length?GE.pts.map(p=>`<div class="geI${p.id===geSel?' sel':''}${p.ativo===false?' off':''}" data-id="${esc(p.id)}"><b>${esc(p.nome)}</b><small>${esc(p.freguesia||'')}${p.junta_email?' · '+esc(p.junta_email):' · sem email da Junta'}${p.ativo===false?' · inativo':''}</small></div>`).join(''):'<div class="vazio">Sem pontos.</div>';
+  $('geLista').querySelectorAll('.geI').forEach(e=>e.onclick=()=>geFicha(e.dataset.id));
+  $('geModo').textContent=GE.srv?(GE.modo==='real'?'Envio de emails: ativo.':'Envio de emails em modo de teste: os avisos vão só para o CorMPC (propriedade GELO_CC), com a indicação de a quem seriam enviados.'):'Servidor sem o registo dos pontos (falta instalar o Gelo.gs): mostra-se a lista inicial.';
+}
+function geFicha(id){
+  geSel=id||null;const p=GE.pts.find(x=>x.id===id)||{};
+  $('geLeg').textContent=id?'Alterar ponto':'Novo ponto';
+  $('geNome').value=p.nome||'';$('geFreg').value=p.freguesia||'';$('geLat').value=p.lat!=null&&id?p.lat:'';$('geLon').value=p.lon!=null&&id?p.lon:'';
+  $('geJunta').value=p.junta_email||'';$('geObs').value=p.obs||'';$('geAtivo').checked=p.ativo!==false;$('geApaga').hidden=!id;$('geMsg').textContent='';geLista()}
+function geAbrir(){if(!geloPode())return;$('geOv').classList.add('on');geLista();geFicha(geSel&&GE.pts.some(p=>p.id===geSel)?geSel:null)}
+$('geFecha').onclick=()=>$('geOv').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('geOv').classList.contains('on'))$('geOv').classList.remove('on')});
+$('geNovo').onclick=()=>geFicha(null);
+$('geMapa').onclick=()=>{
+  if(typeof mapa==='undefined'||!mapa)return;const guarda={nome:$('geNome').value,freg:$('geFreg').value,junta:$('geJunta').value,obs:$('geObs').value,ativo:$('geAtivo').checked,id:geSel};
+  $('geOv').classList.remove('on');try{temaFecha()}catch(e){}$('mapa').style.cursor='crosshair';const n=$('notaMapa'),n0=n.textContent;n.textContent='Clique no mapa para marcar o ponto de gelo.';
+  mapa.getContainer().scrollIntoView({behavior:'smooth',block:'center'});
+  mapa.once('click',ev=>{$('mapa').style.cursor='';n.textContent=n0;$('geOv').classList.add('on');geLista();
+    $('geNome').value=guarda.nome;$('geJunta').value=guarda.junta;$('geObs').value=guarda.obs;$('geAtivo').checked=guarda.ativo;
+    $('geLat').value=ev.latlng.lat.toFixed(5);$('geLon').value=ev.latlng.lng.toFixed(5);
+    const f=(typeof freguesiaDe==='function')?freguesiaDe({lat:ev.latlng.lat,lon:ev.latlng.lng}):'';$('geFreg').value=guarda.freg||f||''})};
+$('geGrava').onclick=async()=>{
+  if(!GE.srv){$('geMsg').textContent='Falta instalar o Gelo.gs no servidor.';return}
+  const r={id:geSel,nome:$('geNome').value.trim(),freguesia:$('geFreg').value.trim(),lat:$('geLat').value.trim(),lon:$('geLon').value.trim(),junta_email:$('geJunta').value.trim(),obs:$('geObs').value.trim(),ativo:$('geAtivo').checked};
+  if(!r.nome||!r.lat||!r.lon){$('geMsg').textContent='Faltam o nome e as coordenadas.';return}
+  $('geMsg').textContent='A gravar…';
+  try{const j=await authPost({acao:'gelo_gravar',t:AUTH.s.t,r});if(!j.ok){$('geMsg').textContent=j.erro||'Erro.';return}
+    geSel=j.id;await geloLista();geFicha(geSel);$('geMsg').textContent='Gravado.';geloCarregar()}catch(e){$('geMsg').textContent='Sem ligação ao servidor.'}};
+$('geApaga').onclick=async()=>{
+  if(!geSel||!confirm('Apagar este ponto de gelo?'))return;
+  try{const j=await authPost({acao:'gelo_apagar',t:AUTH.s.t,id:geSel});if(!j.ok){$('geMsg').textContent=j.erro||'Erro.';return}
+    geSel=null;await geloLista();geFicha(null);geloCarregar()}catch(e){$('geMsg').textContent='Sem ligação ao servidor.'}};
+$('geTesta').onclick=async()=>{
+  const o=$('geTesteOut');o.hidden=false;o.textContent='A avaliar…';
+  try{const j=await authPost({acao:'gelo_testar',t:AUTH.s.t});if(!j.ok){o.textContent=j.erro||'Erro.';return}
+    const A=j.avaliacao;o.textContent=A.noite.nome+(A.ipma&&A.ipma.n?' · IPMA: '+A.ipma.txt:'')+'\n'+A.pontos.map(x=>`${x.nome}: ${x.nomeNivel} · mín. ${String(x.tmin).replace('.',',')} °C às ${x.hora}${x.ch?' · '+x.ch+' mm antes':''}${x.junta?'':' · falta o email da Junta'}`).join('\n')}
+  catch(e){o.textContent='Sem ligação ao servidor.'}};
+
+$('chkGelo').onchange=()=>{try{if(!gGelo)geloDesenha();if(gGelo)$('chkGelo').checked?gGelo.addTo(mapa):mapa.removeLayer(gGelo)}catch(e){}};
 setInterval(()=>{if(!playTimer&&satOffset===0)criarSat()},CFG.ATUALIZAR.sat*1000);
 setInterval(carregarRio,CFG.ATUALIZAR.rio*1000);
 }
@@ -2964,7 +3109,7 @@ function munMarca(){ // escala de quatro níveis: pior proposta (chuva e vento, 
   const e=$('faixaMun');if(!e)return;const C=S.calc&&S.calc['Braga (centro)'];if(!C){e.innerHTML='';return}
   const mx=f=>{let v=null;[0,1].forEach(w=>{try{const r=f(w);if(r)v=Math.max(v??0,r.n)}catch(x){}});return v};
   const nc=mx(propChuva),ni=mx(propInc),n=Math.max(nc??0,ni??0);
-  const por=[nc!=null&&`chuva e vento: ${NOMEN[nc]}`,ni!=null&&`incêndios rurais: ${NOMEN[ni]}`].filter(Boolean).join(' · ');
+  const por=[nc!=null&&`precipitação, vento e frio: ${NOMEN[nc]}`,ni!=null&&`incêndios rurais: ${NOMEN[ni]}`].filter(Boolean).join(' · ');
   e.style.setProperty('--mc',PN[n][1]);
   e.innerHTML=`<span>Estados de prontidão do Município:</span> ${PN.map(([t,c,tx],i)=>`<span style="${i===n?`background:${c};color:${tx};border:1px solid ${c}`:'background:#0b1220;color:#64748b;border:1px solid #334155'};border-radius:5px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap">${t}</span>`).join(' ')} <span class="ex" style="font-size:12px;opacity:.7">recomendado pelo painel (pior nível nas próximas 48 h${por?': '+por:''}) · a validar pelo CorMPC</span>`}
 function anMarca(){
@@ -3491,7 +3636,7 @@ function bfTSit(){const L=siAtivas();if(!L.length)return null;const h=siHoje();
     nota:'Ficha completa, ações e anexos no botão "Situações".'}}
 function rpPode(){const s=AUTH.s;return !!(s&&(s.admin||CFG.RP_PERFIS.includes(String(s.id||'').toUpperCase())))}
 function rpMarcaBotoes(){['btnPer','btnVp'].forEach(i=>{const b=$(i);if(b)b.classList.toggle('semAcesso',!(rpPode()&&temAcesso('relatorio')))});
-  const p=$('btnProg');if(p)p.classList.toggle('semAcesso',!pgPode());const f=$('btnBf');if(f)f.classList.toggle('semAcesso',!bfPode());try{siMarca()}catch(e){}}
+  const p=$('btnProg');if(p)p.classList.toggle('semAcesso',!pgPode());const f=$('btnBf');if(f)f.classList.toggle('semAcesso',!bfPode());try{siMarca()}catch(e){}try{geloMarca()}catch(e){}}
 function rpPadrao(){ // semana anterior (segunda 00h a segunda 00h) e previsão até à segunda-feira seguinte
   const hoje=localNaive(new Date()).slice(0,10),w=rpDow(hoje),seg=rpAddD(hoje,-((w+6)%7));
   $('rpAte').value=seg+'T00:00';$('rpDe').value=rpAddD(seg,-7)+'T00:00';$('rpPrevAte').value=rpAddD(hoje,(8-w)%7||7)}
