@@ -210,6 +210,11 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #relBox .rsel .ri{display:flex;align-items:flex-start;gap:6px;color:#cbd5e1;font-size:11px;line-height:1.3;padding:2px 0}#relBox .rsel .ri textarea{font-size:11px;line-height:1.3;padding:3px 5px;min-height:0;resize:vertical}#relBox .rsel .rb{margin-top:6px}
 @media(max-width:800px){#relBox{height:96vh}#relBox .rg{grid-template-columns:1fr;overflow:auto}#relBox .rc{overflow:visible;border-right:0}#relBox .rp{min-height:320px}#relPdf{min-height:320px}}
 @media print{#relOv{display:none!important}}
+#gjOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}#gjOv.on{display:flex}
+#gjBox{background:#0f172a;border:1px solid #334155;border-radius:12px;width:min(1100px,97vw);height:min(90vh,820px);display:flex;flex-direction:column;overflow:hidden}#gjBox .rh{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #334155}#gjBox h3{margin:0;font-size:15px}#gjFecha{background:none;border:0;color:#e2e8f0;font-size:24px;cursor:pointer;line-height:1}
+#gjBox .gjG{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);flex:1;min-height:0}#gjBox .gjL{padding:10px 14px;border-right:1px solid #334155;overflow:auto;display:grid;gap:8px;align-content:start}#gjBox .gjF{padding:10px 14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+#gjLista .gjI{padding:6px 8px;border:1px solid #334155;border-radius:8px;cursor:pointer;font-size:12px;margin-bottom:5px}#gjLista .gjI.sel{border-color:#38bdf8;background:#0d1a30}#gjLista .gjI.env{border-color:#16a34a}#gjLista small{color:#94a3b8;display:block}
+#gjBox label{display:grid;gap:3px;font-size:12px;color:#cbd5e1}#gjBox input{width:100%;box-sizing:border-box}#gjTxt{flex:1;min-height:220px;width:100%;box-sizing:border-box;font-family:inherit;font-size:13px;line-height:1.45;resize:none}
 #geOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}#geOv.on{display:flex}
 #geBox{background:#0f172a;border:1px solid #334155;border-radius:12px;width:min(980px,97vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}#geBox .rh{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #334155}#geBox h3{margin:0;font-size:15px}#geFecha{background:none;border:0;color:#e2e8f0;font-size:24px;cursor:pointer;line-height:1}
 #geBox .geG{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0;overflow:auto}#geBox .geL,#geBox .geF{padding:10px 14px;display:grid;gap:8px;align-content:start}#geBox .geL{border-right:1px solid #334155}
@@ -857,6 +862,21 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
     </div>
   </div>
 </div></div>
+<div id="gjOv" role="dialog" aria-modal="true" aria-labelledby="gjTit"><div id="gjBox">
+  <div class="rh"><h3 id="gjTit">Aviso de gelo às Juntas de Freguesia</h3><button id="gjFecha" title="Fechar (Esc)">×</button></div>
+  <div class="gjG">
+    <div class="gjL"><div class="mono" id="gjNoite"></div>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="gjTodos" style="width:auto"> Incluir pontos sem aviso (Monitorização)</label>
+      <div id="gjLista"></div><div class="rb"><button id="gjBranco" type="button">+ Email em branco</button></div>
+      <p class="aviso-geral">Um rascunho por Junta, com os pontos da freguesia e a previsão para a próxima noite. Reveja o texto e os destinatários antes de enviar. O email sai da conta da Proteção Civil e fica registado no separador AvisosGelo.</p></div>
+    <div class="gjF">
+      <label>Para (separar por vírgulas)<input id="gjPara" list="gjJuntas" placeholder="geral@jf-exemplo.pt"></label><datalist id="gjJuntas"></datalist>
+      <label>Cc<input id="gjCc"></label>
+      <label>Assunto<input id="gjAss" maxlength="200"></label>
+      <textarea id="gjTxt" aria-label="Texto do email"></textarea>
+      <div class="rb"><button id="gjEnvia">Enviar</button> <span class="mono" id="gjMsg"></span></div>
+    </div>
+  </div></div></div>
 <div id="geOv" role="dialog" aria-modal="true" aria-labelledby="geTit"><div id="geBox">
   <div class="rh"><h3 id="geTit">Pontos críticos de gelo</h3><button id="geFecha" title="Fechar (Esc)">×</button></div>
   <div class="geG">
@@ -873,7 +893,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <div class="rb"><button id="geGrava">Gravar</button> <button id="geApaga" type="button">Apagar</button> <span class="mono" id="geMsg"></span></div>
     </fieldset>
     <fieldset><legend>Avisos por email</legend>
-      <p class="aviso-geral">Vigilância: aviso à Junta. Alerta: Junta e SMPC. Prontidão: Junta, SMPC (espalhamento de sal) e Divisão de Vias e Passeios (sinalização ou corte de via, pela DVP ou pelo SMPC). Para a noite seguinte, os avisos saem a partir das 14h; durante a noite, só se o nível subir.</p>
+      <p class="aviso-geral">Vigilância: aviso à Junta, enviado por si no botão "Enviar aviso às Juntas" (o painel avisa o CorMPC por email quando há pontos com aviso). Alerta: Junta e SMPC. Prontidão: Junta, SMPC (espalhamento de sal) e Divisão de Vias e Passeios (sinalização ou corte de via, pela DVP ou pelo SMPC). Para a noite seguinte, os avisos saem a partir das 14h; durante a noite, só se o nível subir.</p>
       <div class="rb"><button id="geTesta" type="button">Ver a avaliação da próxima noite (sem enviar)</button></div><div id="geTesteOut" hidden></div>
     </fieldset></div>
   </div></div></div>
@@ -1483,7 +1503,7 @@ const TEMAS={geral:'Geral',cheias:'Precipitação, Vento e Vaga de Frio',incendi
   ['semaforo','previsao:not(#cardIR):not(#cardVig)','caudal','freguesias'].forEach(m=>{para('cheias',card(`section.grid .card[data-mod="${m.split(':')[0]}"]${m.includes(':')?':'+m.split(':').slice(1).join(':'):''}`));if(m==='caudal')para('cheias',$('cardBarr'))});
   para('cheias',$('cardPrev'));
   {const c=document.createElement('div');c.className='card';c.id='cardGelo';c.dataset.mod='previsao';
-   c.innerHTML='<h2>Gelo nas vias · pontos críticos <span class="nota">previsão no ponto, três noites</span> <button type="button" id="geEdita" hidden style="float:right;font-size:11px">Editar pontos e avisos</button></h2><div id="geloTab"><div class="vazio">A carregar…</div></div>'+
+   c.innerHTML='<h2>Gelo nas vias · pontos críticos <span class="nota">previsão no ponto, três noites</span> <span style="float:right"><button type="button" id="gjAbre" hidden style="font-size:11px">✉ Enviar aviso às Juntas</button> <button type="button" id="geEdita" hidden style="font-size:11px">Editar pontos</button></span></h2><div id="geloTab"><div class="vazio">A carregar…</div></div>'+
      '<p class="aviso-geral">Pontos críticos registados pelo CorMPC e pelo SMPC (os iniciais são os locais onde o SMPC espalhou sal, Ifprotec 2023-26). Vigilância: mínima prevista até 2 °C, ou até 3,5 °C depois de 5 mm ou mais de chuva nas 18 h anteriores. Alerta: até 0 °C, ou até 2 °C com pavimento molhado (1 mm ou mais), ou neve; Prontidão: neve a acumular (1 cm ou mais). Avisos de tempo frio e de neve do IPMA contam pela cor. Limiares provisórios, calibrados com a previsão histórica do Open-Meteo (13 dos 15 dias com sal acima de Monitorização). O pavimento arrefece mais do que o ar em noites limpas e calmas: a temperatura do ar é um indicador, não uma medição do piso.</p>';
    para('cheias',c)}para('incendios',$('cardIR'));para('incendios',$('cardVig'));para('ocorrencias',document.querySelector('.parOc'));
   para('geral',document.querySelector('main > section.card[data-mod="fontes"]'));
@@ -2531,8 +2551,43 @@ setInterval(carregarIfp,CFG.ATUALIZAR.ifp*1000);
 setInterval(carregarAvisos,CFG.ATUALIZAR.av*1000);
 setInterval(carregarModelos,CFG.ATUALIZAR.mod*1000);
 geloCarregar();setInterval(geloCarregar,CFG.ATUALIZAR.mod*1000);
-document.addEventListener('click',e=>{if(e.target&&e.target.id==='geEdita')geAbrir()});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='geEdita')geAbrir();if(e.target&&e.target.id==='gjAbre')gjAbrir()});
 setTimeout(()=>{try{geloMarca()}catch(e){}},0);
+/* ---- Envio manual do aviso de gelo às Juntas (texto e destinatários editáveis) ---- */
+const GJ={R:[],sel:-1,noite:'',cc:''};
+async function gjCarrega(){
+  $('gjLista').innerHTML='<div class="vazio">A preparar os rascunhos…</div>';$('gjNoite').textContent='';
+  try{const j=await authPost({acao:'gelo_rascunhos',t:AUTH.s.t,todos:$('gjTodos').checked});
+    if(!j.ok){$('gjLista').innerHTML=`<div class="vazio">${esc(j.erro||'Erro.')}</div>`;return}
+    GJ.R=(j.rascunhos||[]).map(r=>Object.assign(r,{cc:j.cc||''}));GJ.noite=j.noite;GJ.cc=j.cc||'';
+    $('gjNoite').textContent='Previsão para a '+j.noite;
+    $('gjJuntas').innerHTML=[...new Map((j.juntas||[]).map(x=>[x.email,x])).values()].map(x=>`<option value="${esc(x.email)}">${esc(x.freguesia)}</option>`).join('');
+    gjFicha(GJ.R.length?0:-1)
+  }catch(e){$('gjLista').innerHTML='<div class="vazio">Sem ligação ao servidor.</div>'}}
+function gjLista(){
+  $('gjLista').innerHTML=GJ.R.length?GJ.R.map((r,i)=>`<div class="gjI${i===GJ.sel?' sel':''}${r.enviado?' env':''}" data-i="${i}"><b>${esc(r.freguesia||'(sem freguesia)')}</b> ${pnChip(r.nivel||0,1)}${r.enviado?' ✓ enviado':''}<small>${esc(r.para||r.falta||'')}</small><small>${esc((r.nomes||[]).join(' · '))}</small></div>`).join('')
+    :'<div class="vazio">Nenhum ponto com aviso para a próxima noite. Pode incluir os pontos sem aviso ou escrever um email em branco.</div>';
+  $('gjLista').querySelectorAll('.gjI').forEach(e=>e.onclick=()=>{gjGuarda();gjFicha(+e.dataset.i)})}
+function gjGuarda(){const r=GJ.R[GJ.sel];if(!r)return;r.para=$('gjPara').value;r.cc=$('gjCc').value;r.assunto=$('gjAss').value;r.corpo=$('gjTxt').value}
+function gjFicha(i){GJ.sel=i;const r=GJ.R[i]||{para:'',cc:GJ.cc,assunto:'',corpo:''};
+  $('gjPara').value=r.para||'';$('gjCc').value=r.cc||'';$('gjAss').value=r.assunto||'';$('gjTxt').value=r.corpo||'';
+  $('gjMsg').textContent=r.enviado?'Já enviado.':(r.falta&&!r.para?'Sem email da Junta registado: indique o destinatário.':'');gjLista()}
+function gjAbrir(){if(!geloPode())return;$('gjOv').classList.add('on');gjCarrega()}
+$('gjFecha').onclick=()=>$('gjOv').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('gjOv').classList.contains('on'))$('gjOv').classList.remove('on')});
+$('gjTodos').onchange=gjCarrega;
+$('gjBranco').onclick=()=>{gjGuarda();GJ.R.push({freguesia:'Email em branco',nivel:0,para:'',cc:GJ.cc,assunto:'Proteção Civil de Braga · ',corpo:'Exmos. Senhores,\n\n',nomes:[]});gjFicha(GJ.R.length-1)};
+$('gjEnvia').onclick=async()=>{
+  gjGuarda();const r=GJ.R[GJ.sel]||{para:$('gjPara').value,cc:$('gjCc').value,assunto:$('gjAss').value,corpo:$('gjTxt').value};
+  const para=(r.para||'').trim();if(!para){$('gjMsg').textContent='Falta o destinatário.';return}
+  if(!(r.assunto||'').trim()||!(r.corpo||'').trim()){$('gjMsg').textContent='Faltam o assunto ou o texto.';return}
+  if(!confirm(`Enviar este email a ${para}${r.cc?' (cc '+r.cc+')':''}?`))return;
+  $('gjMsg').textContent='A enviar…';$('gjEnvia').disabled=true;
+  try{const j=await authPost({acao:'gelo_enviar',t:AUTH.s.t,m:{para,cc:r.cc,assunto:r.assunto,corpo:r.corpo,noite:GJ.noite,nomes:r.nomes||[]}});
+    if(!j.ok){$('gjMsg').textContent=j.erro||'Erro.';return}
+    r.enviado=true;gjLista();$('gjMsg').textContent='Enviado.'+(j.restantes!=null?` Quota diária de emails restante: ${j.restantes}.`:'')
+  }catch(e){$('gjMsg').textContent='Sem ligação ao servidor.'}finally{$('gjEnvia').disabled=false}};
+
 /* ---- Registo dos pontos de gelo (servidor: Gelo.gs) ---- */
 function geloPode(){const s=AUTH.s;return !!(s&&(s.admin||['CORMPC','SMPC'].includes(String(s.id||'').toUpperCase())))}
 async function geloLista(){
@@ -2540,7 +2595,7 @@ async function geloLista(){
     if(j&&j.ok){GE.pts=(j.pontos||[]).map(p=>Object.assign(p,{lat:+p.lat,lon:+p.lon}));GE.srv=true;GE.edita=!!j.edita;GE.modo=j.modo||'';return true}
   }catch(e){}return false}
 function geloMarca(){
-  const b=$('geEdita');if(b)b.hidden=!geloPode();
+  const b=$('geEdita');if(b)b.hidden=!geloPode();const b2=$('gjAbre');if(b2)b2.hidden=!geloPode();
   const k=AUTH.s&&AUTH.s.t;if(k&&GE.para!==k){GE.para=k;geloLista().then(ok=>{if(ok)geloCarregar()})}}
 let geSel=null;
 function geLista(){
