@@ -31,6 +31,13 @@ header h1 small{display:block;font-size:9.5px;font-weight:500;color:var(--suave)
 .estados{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:10px;color:var(--suave);grid-column:1/-1;justify-content:flex-end}
 .hleft{display:flex;align-items:center;gap:16px;min-width:0;flex-wrap:nowrap}.hleft>div:first-child{min-width:0}.hbtns{flex:none}.hbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.hbtns .btnRel{white-space:nowrap;text-align:center;margin:0!important}
 #relPills{justify-self:end}
+/* cabeçalho em três linhas: título · relógio · indicadores / botões numa só fila / estado das fontes */
+header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"tit hora pills" "btns btns btns" "est est est";gap:6px 16px}
+.hleft{display:contents}.hleft>div:first-child{grid-area:tit;align-self:center}#relPainel{grid-area:hora}#relPills{grid-area:pills}.estados{grid-area:est}
+.hbtns{grid-area:btns;display:flex!important;flex-wrap:wrap;gap:5px;padding-top:6px;border-top:1px solid #16213a}.hbtns .btnRel{flex:1 1 0;min-width:max-content;padding:6px 10px;font-size:11.5px}
+header h1{font-size:16px}header h1 small{font-size:10px}
+#relPainel{gap:14px}.cal{width:58px;border-radius:11px}.cal span{font-size:10.5px}.cal b{font-size:28px}
+.hora .hh{font-size:46px}.hora .hh small{font-size:13px}.hora .dsem{font-size:11px;letter-spacing:2px}
 .estados span{display:inline-flex;align-items:center;gap:5px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--cinza)}
 .dot.ok{background:var(--verde)}.dot.err{background:var(--vermelho)}.dot.load{background:var(--ambar)}
@@ -162,7 +169,8 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   html,body{font-size:14px}
   header{padding:calc(8px + env(safe-area-inset-top)) 10px 6px;gap:4px 10px}
   header h1{font-size:14px;line-height:1.25}header h1 small{display:none}
-  header{grid-template-columns:minmax(0,1fr) auto}.hleft{grid-column:1/-1}#relPainel{justify-self:end;gap:8px}#relPills{display:none}.hora .hh{font-size:24px}.hora .dsem{font-size:9px;letter-spacing:1px}
+  header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tit hora" "btns btns" "est est"}#relPainel{justify-self:end;gap:8px}#relPills{display:none}.hora .hh{font-size:24px}.hora .hh small{font-size:10px}.hora .dsem{font-size:9px;letter-spacing:1px}.cal{width:42px}.cal b{font-size:20px}header h1{font-size:14px}
+  .hbtns .btnRel{flex:1 1 calc(50% - 5px);min-width:0;padding:7px 6px}
   .estados{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;width:100%;max-width:100%;min-width:0;flex:1 1 100%;margin-left:0;font-size:11px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
   main{padding:8px 8px 18px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
