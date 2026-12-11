@@ -4240,7 +4240,8 @@ const hNum=x=>x.horas==null||x.horas===''?null:+x.horas,hTxt=v=>v==null?'-':(Mat
 const vpKey=()=>'smpc_vp_'+VP.de.slice(0,10);
 function vpGuarda(){try{const atrId={};Object.entries(VP.atr).forEach(([k,i])=>{atrId[k]=i>=0&&VP.oc[i]?String(VP.oc[i].id):null});localStorage.setItem(vpKey(),JSON.stringify({atrId,atr:VP.atr,inc:VP.inc,int:$('vpInternos').value,prog:$('vpProg').value,intEd:VP.intEd,progEd:VP.progEd,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
 // a data escolhida é a do envio (normalmente hoje, segunda-feira); o relatório cobre a última semana completa, de segunda a domingo, antes dessa data
-function vpSegDe(data){const d=new Date(data+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w-7);return d.toISOString().slice(0,10)}
+function vpSegDe(data){ // segunda-feira da semana do relatório: a semana completa mais recente até à data escolhida (ao domingo, a própria semana)
+  const d=new Date(data+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-(w===6?6:w+7));return d.toISOString().slice(0,10)}
 function vpSegAnterior(){const d=new Date(localNaive(new Date()).slice(0,10)+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w-7);return d.toISOString().slice(0,10)}
 function vpAbrir(){if(!rpPode()){alert('Só os perfis CorMPC e SMPC geram este relatório.');return}
   if(!$('vpSeg').value)$('vpSeg').value=localNaive(new Date()).slice(0,10);$('vpOv').classList.add('on');if(!VP.oc.length)vpCarregar()}
