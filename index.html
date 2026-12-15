@@ -4121,8 +4121,10 @@ async function bfFotosCarregar(){const seg=BFP.seg,segA=rpAddD(seg,-7);Object.as
   let F;try{F=await getJSON(`${CFG.IFPROTEC}?t=${encodeURIComponent(AUTH.s.t)}&acao=fotosvp&de=${encodeURIComponent(segA+'T00:00')}&ate=${encodeURIComponent(rpAddD(seg,-1)+'T23:59')}&_=${Date.now()}`,60000)}catch(e){F={erro:'rede'}}
   if(seg!==BFP.seg)return;
   if(!F||!F.ok){BFF.erro=(F&&F.erro)==='sem_acesso'?'Esta conta não tem acesso às fotos (falta atualizar o FotosVP.gs).':(F&&F.erro)==='sem_pasta'?'Falta instalar a pasta das fotos.':/acao|desconhecid/i.test((F&&F.erro)||'')?'O FotosVP.gs não está instalado.':'Fotos indisponíveis.';bfFotosMostra();return}
-  BFF.fotos=F.fotos||[];const O=BFP.sem||[],ids=new Set(O.map(o=>String(o.id)));let g={};try{g=JSON.parse(localStorage.getItem('smpc_vp_'+segA)||'{}')}catch(e){}
-  BFF.fotos.forEach(f=>{const a=g.atrId&&g.atrId[f.id];if(a!==undefined){BFF.atr[f.id]=a!=null&&ids.has(String(a))?String(a):null;BFF.inc[f.id]=!(g.inc&&g.inc[f.id]===false)&&BFF.atr[f.id]!=null;return}
+  const O=BFP.sem||[],ids=new Set(O.map(o=>String(o.id)));BFF.fotos=(F.fotos||[]).filter(f=>!f.fora||fvpOc(f,O)>=0);let g={};try{g=JSON.parse(localStorage.getItem('smpc_vp_'+segA)||'{}')}catch(e){}
+  BFF.fotos.forEach(f=>{const a=g.atrId&&g.atrId[f.id],k=fvpOc(f,O);
+    if(k>=0&&!(g.man&&g.man[f.id])){BFF.atr[f.id]=String(O[k].id);BFF.inc[f.id]=!(g.inc&&g.inc[f.id]===false);return}
+    if(a!==undefined){BFF.atr[f.id]=a!=null&&ids.has(String(a))?String(a):null;BFF.inc[f.id]=!(g.inc&&g.inc[f.id]===false)&&BFF.atr[f.id]!=null;return}
     if(f.semData){BFF.atr[f.id]=null;return}const cand=O.filter(o=>String(o.data).slice(0,10)===f.dia);let esc=null;
     if(cand.length===1&&!f.hora)esc=cand[0];else if(f.hora&&cand.length){const t=vpMin('0000-00-00T'+f.hora);let best=1e9;cand.forEach(o=>{const d=Math.abs(vpMin(o.data)-t);if(d<best){best=d;esc=o}});if(best>360)esc=null}
     BFF.atr[f.id]=esc?String(esc.id):null;BFF.inc[f.id]=!!esc});
@@ -4326,10 +4328,13 @@ function bfAprSai(){$('bfApr').classList.remove('on');try{document.fullscreenEle
    Ocorrências do SMPC no histórico do Ifprotec (todas=1) + fotos da pasta do Drive (FotosVP.gs).
    Cada foto é proposta para a ocorrência do SMPC desse dia mais próxima no tempo (conjuntos de fotos
    enviados seguidos contam juntos); o CorMPC confirma ou muda antes de gerar o PDF. */
-const VP={oc:[],fotos:[],atr:{},inc:{},img:{},dim:{},pdf:null,url:null,de:'',ate:''};
+const VP={oc:[],fotos:[],atr:{},inc:{},man:{},img:{},dim:{},pdf:null,url:null,de:'',ate:''};
 const hNum=x=>x.horas==null||x.horas===''?null:+x.horas,hTxt=v=>v==null?'-':(Math.round(v*10)/10).toLocaleString('pt-PT')+' h';
 const vpKey=()=>'smpc_vp_'+VP.de.slice(0,10);
-function vpGuarda(){try{const atrId={};Object.entries(VP.atr).forEach(([k,i])=>{atrId[k]=i>=0&&VP.oc[i]?String(VP.oc[i].id):null});localStorage.setItem(vpKey(),JSON.stringify({atrId,atr:VP.atr,inc:VP.inc,int:$('vpInternos').value,prog:$('vpProg').value,intEd:VP.intEd,progEd:VP.progEd,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
+// n.º da ocorrência no nome da subpasta do Drive (ex.: "20014321 Gualtar"); fvpOc devolve a ocorrência da lista com esse número
+function fvpNums(f){return f.oc&&f.oc.length?f.oc.map(String):(String(f.pasta||'').match(/\d{5,}/g)||[])}
+function fvpOc(f,L){const n=fvpNums(f);if(!n.length)return -1;return L.findIndex(o=>{const k=String(o.numero||'').replace(/\D/g,'');return k&&n.includes(k)})}
+function vpGuarda(){try{const atrId={};Object.entries(VP.atr).forEach(([k,i])=>{atrId[k]=i>=0&&VP.oc[i]?String(VP.oc[i].id):null});localStorage.setItem(vpKey(),JSON.stringify({atrId,atr:VP.atr,inc:VP.inc,man:VP.man,int:$('vpInternos').value,prog:$('vpProg').value,intEd:VP.intEd,progEd:VP.progEd,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
 // a data escolhida é a do envio (normalmente hoje, segunda-feira); o relatório cobre a última semana completa, de segunda a domingo, antes dessa data
 function vpSegDe(data){ // segunda-feira da semana do relatório: a semana completa mais recente até à data escolhida (ao domingo, a própria semana)
   const d=new Date(data+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-(w===6?6:w+7));return d.toISOString().slice(0,10)}
@@ -4354,9 +4359,9 @@ async function vpCarregar(){
   if(H.erro){$('vpEstado').textContent='Não foi possível ler o histórico: '+H.erro;return}
   const viva=new Map((S.ifp||[]).map(o=>[String(o.id),o]));
   VP.oc=rpJuntar(H,VP.de,VP.ate).L.map(o=>viva.has(String(o.id))?Object.assign({},viva.get(String(o.id)),Object.fromEntries(Object.entries(o).filter(([k,v])=>v!=null&&v!==''))):o).filter(x=>String(x.data)>=VP.de&&String(x.data)<=VP.ate).filter(x=>entChaveG(String(x.entidadeNome||''))==='SMPC').sort((a,b)=>String(a.data).localeCompare(String(b.data)));
-  VP.fotos=F.ok?F.fotos:[];VP.ferro=F.ok?'':F.erro==='sem_pasta'?'Falta instalar a pasta das fotos (instalarFotosVP no Apps Script).':/acao|desconhecid/i.test(F.erro||'')?'O FotosVP.gs ainda não está instalado no Apps Script.':'Fotos indisponíveis ('+(F.erro||'erro')+').';
+  VP.fotos=(F.ok?F.fotos:[]).filter(f=>!f.fora||fvpOc(f,VP.oc)>=0);VP.ferro=F.ok?'':F.erro==='sem_pasta'?'Falta instalar a pasta das fotos (instalarFotosVP no Apps Script).':/acao|desconhecid/i.test(F.erro||'')?'O FotosVP.gs ainda não está instalado no Apps Script.':'Fotos indisponíveis ('+(F.erro||'erro')+').';
   let g={};try{g=JSON.parse(localStorage.getItem(vpKey())||'{}')}catch(e){}
-  VP.atr=g.atr||{};VP.inc=g.inc||{};VP.sinEd=!!g.sinEd;VP.intEd=!!g.intEd;VP.progEd=!!g.progEd;$('vpInternos').value=g.int||'';$('vpProg').value=g.prog||'';
+  VP.atr=g.atr||{};VP.inc=g.inc||{};VP.man=g.man||{};VP.sinEd=!!g.sinEd;VP.intEd=!!g.intEd;VP.progEd=!!g.progEd;$('vpInternos').value=g.int||'';$('vpProg').value=g.prog||'';
   $('vpProgTit').textContent=`Serviços programados para a semana seguinte (${rpDM(vpProxSeg())} a ${rpDM(rpAddD(vpProxSeg(),6))})`;
   vpPropor();vpGuarda();if(VP.sinEd&&g.sin)$('vpSintese').value=g.sin;else $('vpSintese').value=vpSinteseTxt();
   $('vpAssunto').value=`Relatório ${vpSemanaInteira()?'semanal ':''}de atividade do SMPC · ${vpPerTxt()}`;
@@ -4369,8 +4374,10 @@ async function vpCarregar(){
     if(!g.intEd&&real.length)$('vpInternos').value=real.map(x=>`${rpDM(x.data)}: ${x.atividade}${x.local||x.freguesia?' · '+[x.local,x.freguesia].filter(Boolean).join(', '):''}${x.equipa?' · '+x.equipa:''}`).join('\n')}catch(e){}
   vpDesenhar();await vpImagens();vpGerar()}
 function vpPropor(){
-  // conjuntos: fotos do mesmo dia com menos de 10 min entre si
-  const F=VP.fotos.slice().sort((a,b)=>(a.dia+(a.hora||'')).localeCompare(b.dia+(b.hora||''))),C=[];
+  // 1.º fotos em subpasta com o n.º da ocorrência (prevalece sobre a atribuição automática; a escolha manual prevalece sobre tudo)
+  const porNum=new Set();VP.fotos.forEach(f=>{const i=fvpOc(f,VP.oc);if(i<0)return;porNum.add(f.id);if(VP.man[f.id])return;if(VP.atr[f.id]!==i){VP.atr[f.id]=i;delete VP.inc[f.id]}});
+  // 2.º restantes, em conjuntos: fotos do mesmo dia com menos de 10 min entre si
+  const F=VP.fotos.filter(f=>!porNum.has(f.id)).sort((a,b)=>(a.dia+(a.hora||'')).localeCompare(b.dia+(b.hora||''))),C=[];
   F.forEach(f=>{const u=C[C.length-1];if(u&&u.dia===f.dia&&f.hora&&u.hf&&vpMin('0000-00-00T'+f.hora)-vpMin('0000-00-00T'+u.hf)<=10){u.f.push(f);u.hf=f.hora}else C.push({dia:f.dia,hi:f.hora,hf:f.hora,f:[f]})});
   C.forEach(c=>{const cand=VP.oc.map((o,i)=>[o,i]).filter(([o])=>String(o.data).slice(0,10)===c.dia);let esc=-1;if(c.f.some(f=>f.semData)){c.f.forEach(f=>{if(!(f.id in VP.atr))VP.atr[f.id]=-1});return}
     if(cand.length===1&&!c.hi)esc=cand[0][1];
@@ -4383,7 +4390,7 @@ function vpSinteseTxt(){const D=VP.oc;if(!D.length)return'Sem ocorrências do SM
   const hh=D.map(hNum).filter(v=>v!=null),ht=hh.reduce((a,b)=>a+b,0);
   return `${vpSemanaInteira()?'Na':'No'} ${vpPerTxt()}, o SMPC registou ${D.length} ocorrência${D.length>1?'s':''} no Ifprotec, com ${tm} meio${tm===1?'':'s'}${op?` e ${op} operacionais`:''} empenhados${hh.length?`, num total de ${hTxt(ht)} de empenhamento${hh.length<D.length?` (em ${hh.length} das ${D.length} ocorrências com hora de encerramento)`:''}`:''}. As tipologias mais frequentes foram ${tp.slice(0,3).map(([t,n])=>`${t.toLowerCase()} (${n})`).join(', ')}; as freguesias com mais intervenções foram ${fr.slice(0,3).map(([f,n])=>`${f} (${n})`).join(', ')}.`}
 function vpDesenhar(){const l=$('vpLista'),ops=['<option value="-1">(não incluir)</option>'].concat(VP.oc.map((o,i)=>`<option value="${i}">${esc(rpDM(o.data)+' '+String(o.data).slice(11,16)+' · '+(o.natureza||''))}</option>`)).join('');
-  const ft=f=>`<div class="vpF${VP.inc[f.id]?' on':''}" data-id="${f.id}"><img alt="" src="${VP.img[f.id]||''}"><label><input type="checkbox" ${VP.inc[f.id]?'checked':''}> ${f.semData?'sem data':f.hora||'s/ hora'}</label><select>${ops}</select></div>`;
+  const ft=f=>`<div class="vpF${VP.inc[f.id]?' on':''}" data-id="${f.id}"><img alt="" src="${VP.img[f.id]||''}"><label><input type="checkbox" ${VP.inc[f.id]?'checked':''}> ${f.semData?'sem data':f.hora||'s/ hora'}${fvpOc(f,VP.oc)>=0?' <span title="Associada pelo n.º da subpasta: '+esc(f.pasta||'')+'">· 📁</span>':''}</label><select>${ops}</select></div>`;
   const blocos=VP.oc.map((o,i)=>{const F=VP.fotos.filter(f=>VP.atr[f.id]===i),m=ocMeios(o);
     return `<div class="vpOc" data-i="${i}"><h4>${esc(rpDiaNome({dia:String(o.data).slice(0,10)},1)+' '+String(o.data).slice(11,16)+' · '+(o.natureza||'Sem natureza'))}</h4><div class="es">${o.numero?'N.º '+esc(o.numero)+' · ':''}${esc(o.local?o.local+', '+rpFreg(o):rpFreg(o))}${m!=null?' · '+m+' meio'+(m===1?'':'s'):''}${o.operacionais?' · '+o.operacionais+' operac.':''}${hNum(o)!=null?' · '+hTxt(hNum(o)):''}${o.estado?' · '+esc(o.estado):''} · <b class="vpN"></b></div><div class="vpFs">${F.length?F.map(ft).join(''):'<span class="es">Sem fotos.</span>'}</div></div>`});
   const sem=VP.fotos.filter(f=>VP.atr[f.id]<0);
@@ -4394,7 +4401,7 @@ function vpDesenhar(){const l=$('vpLista'),ops=['<option value="-1">(não inclui
     b.ondrop=ev=>{ev.preventDefault();b.classList.remove('alvo');const id=ev.dataTransfer.getData('text/plain');if(id&&id in VP.atr)vpMove(id,+b.dataset.i)}});
   vpConta()}
 // muda uma foto de ocorrência (arrastar ou lista); ao mudar, fica marcada para o relatório
-function vpMove(id,i){const r=$('vpLista').closest('.rc')||$('vpLista').parentElement,sc=r.scrollTop;VP.atr[id]=i;VP.inc[id]=i>=0;vpGuarda();vpDesenhar();r.scrollTop=sc;vpAgenda()}
+function vpMove(id,i){const r=$('vpLista').closest('.rc')||$('vpLista').parentElement,sc=r.scrollTop;VP.atr[id]=i;VP.man[id]=true;VP.inc[id]=i>=0;vpGuarda();vpDesenhar();r.scrollTop=sc;vpAgenda()}
 function vpConta(){$('vpLista').querySelectorAll('.vpOc[data-i]').forEach(b=>{const i=+b.dataset.i,F=VP.fotos.filter(f=>VP.atr[f.id]===i),n=F.filter(f=>VP.inc[f.id]).length,el=b.querySelector('.vpN');if(el)el.textContent=F.length?`${n} de ${F.length} foto${F.length===1?'':'s'} no relatório`:''})}
 
 async function vpImagens(){const ids=VP.fotos.map(f=>f.id).filter(id=>!VP.img[id]);let feitas=0;
