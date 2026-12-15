@@ -448,6 +448,12 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
 <div id="usrOv" role="dialog" aria-modal="true"><div id="usrBox">
   <h3 id="usrTit">Sessão</h3><div id="usrInfo" style="font-size:12px;color:#94a3b8;margin-top:4px"></div>
   <button class="sec" id="usrSai" type="button">Terminar sessão</button>
+  <div id="usrProp"><hr><h3 style="font-size:13px">Alterar a minha palavra-passe</h3>
+   <label for="usrAtual">Palavra-passe atual</label><input id="usrAtual" type="password" autocomplete="current-password">
+   <label for="usrMinha">Nova palavra-passe (mín. 10 caracteres)</label><input id="usrMinha" type="password" autocomplete="new-password">
+   <label for="usrMinha2">Repita a nova palavra-passe</label><input id="usrMinha2" type="password" autocomplete="new-password">
+   <div id="usrPartilha" style="font-size:12px;color:#fbbf24;margin-top:6px;display:none">Esta conta é partilhada pela entidade: avise os colegas da nova palavra-passe.</div>
+   <button id="usrPwP" type="button">Alterar a minha palavra-passe</button></div>
   <div id="usrAdm" style="display:none"><hr><h3 style="font-size:13px">Alterar palavra-passe de uma entidade</h3>
    <label for="usrEnt">Conta</label><select id="usrEnt"><option>CORMPC</option><option>SMPC</option><option>CCOM</option><option>CMPC</option><option>ULPC</option><option>EQUIPAS</option></select>
    <label for="usrNova">Nova palavra-passe (mín. 10 caracteres)</label><input id="usrNova" type="password" autocomplete="new-password">
@@ -1064,7 +1070,7 @@ const AUTH={s:null};
 try{AUTH.s=JSON.parse(localStorage.getItem('smpc_sessao')||'null');if(AUTH.s&&!(AUTH.s.exp>Date.now()))AUTH.s=null}catch(e){AUTH.s=null}
 function temAcesso(m){const s=AUTH.s;return !!(s&&((s.ver||[]).includes(m)||(s.editar||[]).includes(m)))}
 function podeEditar(m){const s=AUTH.s;return !!(s&&(s.editar||[]).includes(m))}
-function sessaoGuarda(r){AUTH.s={t:r.t,exp:r.exp,id:r.id,nome:r.nome,ver:r.ver||[],editar:r.editar||[],admin:!!r.admin};try{localStorage.setItem('smpc_sessao',JSON.stringify(AUTH.s))}catch(e){}}
+function sessaoGuarda(r){AUTH.s={t:r.t,exp:r.exp,id:r.id,utilizador:r.utilizador||r.id,nome:r.nome,ver:r.ver||[],editar:r.editar||[],admin:!!r.admin,contas:r.contas||null};try{localStorage.setItem('smpc_sessao',JSON.stringify(AUTH.s))}catch(e){}}
 function aplicarPerfil(){
   document.querySelectorAll('[data-mod]').forEach(el=>el.classList.toggle('semAcesso',!temAcesso(el.dataset.mod)));
   try{$('btnBR').classList.toggle('semAcesso',!(AUTH.s&&AUTH.s.admin))}catch(e){}
@@ -1098,7 +1104,8 @@ function usrAbre(){
   $('usrTit').textContent='Sessão: '+AUTH.s.nome;
   if(AUTH.s.contas&&AUTH.s.contas.length){const v=$('usrEnt').value;$('usrEnt').innerHTML=AUTH.s.contas.map(c=>`<option>${esc(c)}</option>`).join('');if(AUTH.s.contas.includes(v))$('usrEnt').value=v}
   $('usrInfo').textContent='Válida até '+f(d.getDate())+'/'+f(d.getMonth()+1)+' '+f(d.getHours())+':'+f(d.getMinutes())+'.';
-  $('usrAdm').style.display=AUTH.s.admin?'block':'none';$('usrMsg').textContent='';$('usrMsg').className='';$('usrNova').value='';$('usrOv').classList.add('on');
+  $('usrAdm').style.display=AUTH.s.admin?'block':'none';$('usrMsg').textContent='';$('usrMsg').className='';$('usrNova').value='';['usrAtual','usrMinha','usrMinha2'].forEach(k=>$(k).value='');
+  $('usrPartilha').style.display=String(AUTH.s.utilizador||AUTH.s.id).includes('.')?'none':'block';$('usrOv').classList.add('on');
 }
 $('pilUser').onclick=usrAbre;$('pilUser').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')usrAbre()};
 $('usrFecha').onclick=()=>$('usrOv').classList.remove('on');
@@ -1111,6 +1118,18 @@ $('usrPw').onclick=async()=>{
     if(!r.ok){m.textContent=r.erro||'Não foi possível alterar.';return}
     $('usrNova').value='';m.className='ok';m.textContent='Palavra-passe de '+$('usrEnt').value+' alterada. Entregue-a só ao titular dessa conta.'
   }catch(e){m.textContent='Sem ligação ao servidor.'}
+};
+$('usrPwP').onclick=async()=>{
+  const m=$('usrMsg');m.className='';const a=$('usrAtual').value,n=$('usrMinha').value;
+  if(!a){m.textContent='Escreva a palavra-passe atual.';return}
+  if(n.length<10){m.textContent='A nova palavra-passe deve ter pelo menos 10 caracteres.';return}
+  if(n!==$('usrMinha2').value){m.textContent='As duas palavras-passe novas não coincidem.';return}
+  const b=$('usrPwP');b.disabled=true;
+  try{const r=await authPost({acao:'pwpropria',t:AUTH.s.t,atual:a,nova:n});
+    if(r.erro==='sessao'){$('usrOv').classList.remove('on');sessaoExpirada();return}
+    if(!r.ok){m.textContent=r.erro==='Ação desconhecida.'?'O servidor ainda não tem esta função (Auth.gs por atualizar).':(r.erro||'Não foi possível alterar.');return}
+    ['usrAtual','usrMinha','usrMinha2'].forEach(k=>$(k).value='');m.className='ok';m.textContent='Palavra-passe alterada. Use a nova na próxima entrada.'
+  }catch(e){m.textContent='Sem ligação ao servidor.'}finally{b.disabled=false}
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('usrOv').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bfApr').classList.contains('on')){if($('pgOv').classList.contains('on')){pgFechar();return}$('vpOv').classList.remove('on');$('bfOv').classList.remove('on')}});
